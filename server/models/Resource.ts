@@ -37,6 +37,7 @@ export interface IResource extends Document {
   fileUrl: string;
   uploadedBy: Types.ObjectId | IUser;
   upvotes: number;
+  upvotedBy?: string[];
   createdAt: Date;
   updatedAt?: Date;
 }
@@ -111,6 +112,10 @@ const ResourceSchema = new Schema<IResource>(
       type: Number,
       default: 0,
       min: [0, "Upvotes cannot be negative"],
+    },
+    upvotedBy: {
+      type: [String],
+      default: [],
     },
     createdAt: {
       type: Date,
