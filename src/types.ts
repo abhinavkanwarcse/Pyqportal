@@ -28,6 +28,7 @@ export interface ResourceDoc {
   fileUrl: string;
   uploadedBy: UserDoc | string;
   upvotes: number;
+  upvotedBy?: string[];
   createdAt: string;
   updatedAt?: string;
 }
@@ -99,5 +100,43 @@ export interface AdminStats {
   storageEngine: string;
   uptime: number;
   timestamp: string;
+}
+
+export interface QuizQuestion {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface GeneratedQuizData {
+  resourceId: string;
+  title: string;
+  subjectCode?: string;
+  questions: QuizQuestion[];
+  source: 'pdf-gemini' | 'metadata-gemini' | 'offline-fallback';
+  generatedAt: string;
+}
+
+export interface LeaderboardEntry {
+  _id: string;
+  name: string;
+  branch: AcademicBranch;
+  department: string;
+  semester: number;
+  points: number;
+  uploadsCount: number;
+  quizzesCompleted: number;
+  badges: string[];
+}
+
+export interface QuizScoreResult {
+  pointsAwarded: number;
+  alreadyAwarded: boolean;
+  qualified: boolean;
+  totalPoints: number;
+  quizzesCompleted: number;
+  badges: string[];
+  userName: string;
 }
 
