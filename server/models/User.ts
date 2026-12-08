@@ -8,7 +8,14 @@ export interface IUser extends Document {
   email: string;
   role: 'student' | 'admin';
   department: string;
+  branch?: 'CSE' | 'DSAI' | 'ECE' | 'General';
   semester: number;
+  points: number;
+  uploadsCount: number;
+  quizzesCompleted: number;
+  badges: string[];
+  completedQuizResourceIds: string[];
+  passwordHash?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -51,11 +58,45 @@ const UserSchema = new Schema<IUser>(
       required: [true, 'Department is required (e.g., Computer Science, Electrical Engineering)'],
       trim: true,
     },
+    branch: {
+      type: String,
+      enum: ['CSE', 'DSAI', 'ECE', 'General'],
+      required: false,
+      uppercase: true,
+      trim: true,
+    },
     semester: {
       type: Number,
       required: [true, 'Semester is required'],
       min: [1, 'Semester must be at least 1'],
       max: [8, 'Semester cannot exceed 8'],
+    },
+    points: {
+      type: Number,
+      default: 0,
+      min: [0, 'Points cannot be negative'],
+    },
+    uploadsCount: {
+      type: Number,
+      default: 0,
+      min: [0, 'Uploads count cannot be negative'],
+    },
+    quizzesCompleted: {
+      type: Number,
+      default: 0,
+      min: [0, 'Quizzes completed cannot be negative'],
+    },
+    badges: {
+      type: [String],
+      default: [],
+    },
+    completedQuizResourceIds: {
+      type: [String],
+      default: [],
+    },
+    passwordHash: {
+      type: String,
+      select: false,
     },
   },
   {
