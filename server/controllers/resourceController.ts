@@ -2,6 +2,9 @@ import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import path from 'path';
 import fs from 'fs';
+import jwt from 'jsonwebtoken';
+import { GoogleGenAI, Type } from '@google/genai';
+import { PDFParse } from 'pdf-parse';
 import {
   Resource,
   RESOURCE_CATEGORIES,
@@ -15,6 +18,10 @@ import {
   ensureSeedDocumentsExist,
   generateAcademicDocumentHtml,
 } from '../utils/documentGenerator.js';
+import {
+  awardUploadPoints,
+  awardUpvotePoints,
+} from '../utils/gamification.js';
 
 // Pre-populate sample documents in uploads directory
 ensureSeedDocumentsExist();
@@ -42,8 +49,28 @@ interface FallbackResource {
     semester: number;
   };
   upvotes: number;
+  upvotedBy?: string[];
   createdAt: Date;
   updatedAt: Date;
+}
+
+const JWT_SECRET = process.env.JWT_SECRET || 'academiapyq-jwt-secret-2026';
+
+function extractVoterKey(req: Request): string {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    try {
+      const decoded = jwt.verify(token, JWT_SECRET) as { id?: string; email?: string };
+      if (decoded?.id) return `user:${decoded.id}`;
+      if (decoded?.email) return `email:${decoded.email.toLowerCase()}`;
+    } catch {
+      // ignore invalid token and fall back
+    }
+  }
+  const bodyVoter = typeof req.body?.voterId === 'string' ? req.body.voterId.trim() : '';
+  if (bodyVoter) return `voter:${bodyVoter}`;
+  return `ip:${req.ip || 'anonymous'}`;
 }
 
 const INITIAL_SEED_RESOURCES: FallbackResource[] = [
@@ -590,6 +617,11 @@ export async function uploadResource(req: Request, res: Response): Promise<void>
       // Populate user info for immediate response
       const populated = await newResource.populate('uploadedBy', 'name email department role semester');
 
+      // Award +50 points to uploader
+      if (validUploadedBy) {
+        await awardUploadPoints(String(validUploadedBy));
+      }
+
       res.status(201).json({
         success: true,
         message: 'Resource metadata link successfully uploaded',
@@ -600,6 +632,10 @@ export async function uploadResource(req: Request, res: Response): Promise<void>
     }
 
     // 4. In-Memory Store Execution (Development/Preview without active MongoDB daemon)
+    const resolvedUploaderId = typeof uploadedBy === 'string' && uploadedBy.trim()
+      ? uploadedBy.trim()
+      : 'usr-stud-1';
+
     const newDoc: FallbackResource = {
       _id: new mongoose.Types.ObjectId().toString(),
       title: title.trim(),
@@ -611,7 +647,7 @@ export async function uploadResource(req: Request, res: Response): Promise<void>
       year: parsedYear,
       fileUrl: targetFileUrl,
       uploadedBy: {
-        _id: typeof uploadedBy === 'string' ? uploadedBy : new mongoose.Types.ObjectId().toString(),
+        _id: resolvedUploaderId,
         name: contributorName?.trim() || (typeof uploadedBy === 'object' && uploadedBy?.name) || 'Student Contributor',
         email: contributorEmail?.trim() || (typeof uploadedBy === 'object' && uploadedBy?.email) || 'student@university.edu',
         role: 'student',
@@ -624,6 +660,7 @@ export async function uploadResource(req: Request, res: Response): Promise<void>
     };
 
     inMemoryResources.unshift(newDoc);
+    await awardUploadPoints(resolvedUploaderId);
 
     res.status(201).json({
       success: true,
@@ -767,6 +804,7 @@ export async function getResources(req: Request, res: Response): Promise<void> {
 export async function upvoteResource(req: Request, res: Response): Promise<void> {
   try {
     const { id } = req.params;
+    const voterKey = extractVoterKey(req);
 
     if (!id) {
       res.status(400).json({
@@ -776,7 +814,7 @@ export async function upvoteResource(req: Request, res: Response): Promise<void>
       return;
     }
 
-    // 1. Live MongoDB Atomic Upvote
+    // 1. Live MongoDB Atomic 1-Per-User Upvote
     if (isDBConnected()) {
       if (!mongoose.Types.ObjectId.isValid(id)) {
         res.status(400).json({
@@ -786,19 +824,37 @@ export async function upvoteResource(req: Request, res: Response): Promise<void>
         return;
       }
 
-      // Atomically increment upvotes field by 1 using MongoDB $inc operator
-      const updatedResource = await Resource.findByIdAndUpdate(
-        id,
-        { $inc: { upvotes: 1 } },
+      // Atomically increment upvotes by 1 only if voterKey is not already in upvotedBy
+      const updatedResource = await Resource.findOneAndUpdate(
+        { _id: id, upvotedBy: { $ne: voterKey } },
+        { $inc: { upvotes: 1 }, $addToSet: { upvotedBy: voterKey } },
         { new: true, runValidators: true }
       ).populate('uploadedBy', 'name email department role');
 
       if (!updatedResource) {
-        res.status(404).json({
+        const existing = await Resource.findById(id).populate('uploadedBy', 'name email department role');
+        if (!existing) {
+          res.status(404).json({
+            success: false,
+            message: `Resource with ID ${id} not found`,
+          });
+          return;
+        }
+        res.status(409).json({
           success: false,
-          message: `Resource with ID ${id} not found`,
+          alreadyUpvoted: true,
+          message: 'You have already upvoted this resource',
+          storage: 'mongodb',
+          data: existing,
         });
         return;
+      }
+
+      // Award +2 points to the resource's uploader
+      const uploaderRef = updatedResource.uploadedBy as any;
+      const uploaderId = uploaderRef?._id ? String(uploaderRef._id) : (uploaderRef ? String(uploaderRef) : undefined);
+      if (uploaderId) {
+        await awardUpvotePoints(uploaderId);
       }
 
       res.status(200).json({
@@ -810,7 +866,7 @@ export async function upvoteResource(req: Request, res: Response): Promise<void>
       return;
     }
 
-    // 2. In-Memory Store Execution
+    // 2. In-Memory Store Execution (1-Per-User)
     const item = inMemoryResources.find((r) => r._id === id);
     if (!item) {
       res.status(404).json({
@@ -820,8 +876,24 @@ export async function upvoteResource(req: Request, res: Response): Promise<void>
       return;
     }
 
+    if (!item.upvotedBy) {
+      item.upvotedBy = [];
+    }
+    if (item.upvotedBy.includes(voterKey)) {
+      res.status(409).json({
+        success: false,
+        alreadyUpvoted: true,
+        message: 'You have already upvoted this resource',
+        storage: 'in-memory-preview',
+        data: item,
+      });
+      return;
+    }
+
     item.upvotes += 1;
+    item.upvotedBy.push(voterKey);
     item.updatedAt = new Date();
+    await awardUpvotePoints(item.uploadedBy?._id);
 
     res.status(200).json({
       success: true,
@@ -988,5 +1060,298 @@ export async function downloadResource(req: Request, res: Response): Promise<voi
  */
 export async function viewResource(req: Request, res: Response): Promise<void> {
   return streamOrRedirectResource(req, res, 'view');
+}
+
+export interface QuizQuestion {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface CachedQuiz {
+  resourceId: string;
+  title: string;
+  subjectCode?: string;
+  questions: QuizQuestion[];
+  source: 'pdf-gemini' | 'metadata-gemini' | 'offline-fallback';
+  generatedAt: string;
+}
+
+const quizCache = new Map<string, CachedQuiz>();
+
+function buildFallbackQuiz(resource: any): QuizQuestion[] {
+  const title = resource.title || 'Academic Topic';
+  const subject = resource.subjectCode || resource.branch || 'Core Engineering';
+  const category = resource.category || 'PYQ';
+
+  return [
+    {
+      question: `Which core aspect is most emphasized in "${title}" (${subject})?`,
+      options: [
+        'Fundamental principles, edge-case analysis, and exam-level problem solving',
+        'Unrelated administrative university policies',
+        'Hardware assembly without theoretical context',
+        'Memorizing deprecated syntax without understanding complexity',
+      ],
+      correctIndex: 0,
+      explanation: `University ${category} assessments for ${subject} focus on conceptual clarity, edge cases, and structured problem solving.`,
+    },
+    {
+      question: `When answering a 10-mark university exam question from ${subject}, what typically earns up to 40% of the marks?`,
+      options: [
+        'Writing only the final numeric value',
+        'A clear state/architecture diagram, step-by-step derivation, and boundary conditions',
+        'Repeating the question statement verbatim',
+        'Skipping time/space complexity analysis',
+      ],
+      correctIndex: 1,
+      explanation: 'Examiners award substantial partial and structural credit for clear diagrams, derivations, and explicit boundary conditions.',
+    },
+    {
+      question: `In Semester ${resource.semester || 4} ${resource.branch || 'CSE'} evaluations, how should you verify a solution under time pressure?`,
+      options: [
+        'Skip base cases and assume all inputs are valid',
+        'Test with a small boundary input (dry run) and check invariants',
+        'Avoid writing intermediate steps',
+        'Use random guesses for recurrence/formula constants',
+      ],
+      correctIndex: 1,
+      explanation: 'A quick dry run on a small or edge-case input catches off-by-one errors and verifies correctness before moving on.',
+    },
+    {
+      question: `Why are Previous Year Questions (PYQs) for ${subject} especially effective for exam prep?`,
+      options: [
+        'They reveal recurring syllabus weightage, question phrasing, and expected depth',
+        'They replace the need to understand core definitions',
+        'They are never related to the current semester syllabus',
+        'They only test multiple-choice trivia',
+      ],
+      correctIndex: 0,
+      explanation: 'Analyzing PYQs highlights high-yield topics, recurring numerical patterns, and the exact depth examiners expect.',
+    },
+    {
+      question: `What is the best final check before submitting an answer on "${title.slice(0, 60)}"?`,
+      options: [
+        'Leave units, assumptions, and complexity unstated',
+        'Confirm all sub-parts are answered, units/notations are consistent, and key steps are highlighted',
+        'Erase your rough dry-run tables even if they support your answer',
+        'Use ambiguous variable names without defining them',
+      ],
+      correctIndex: 1,
+      explanation: 'Clear notation, stated assumptions, and complete sub-parts ensure examiners can award full marks without ambiguity.',
+    },
+  ];
+}
+
+/**
+ * @desc    Generate (or return cached) 5-question AI MCQ quiz from resource PDF or metadata
+ * @route   POST /api/resources/:id/quiz
+ */
+export async function generateResourceQuiz(req: Request, res: Response): Promise<void> {
+  try {
+    const { id } = req.params;
+    if (!id) {
+      res.status(400).json({ success: false, message: 'Resource ID is required' });
+      return;
+    }
+
+    // 1. Return cached quiz immediately if available
+    const cached = quizCache.get(id);
+    if (cached) {
+      res.status(200).json({
+        success: true,
+        cached: true,
+        data: cached,
+      });
+      return;
+    }
+
+    // 2. Locate resource in MongoDB or in-memory store
+    let resource: any = null;
+    if (isDBConnected() && mongoose.Types.ObjectId.isValid(id)) {
+      resource = await Resource.findById(id).lean();
+    }
+    if (!resource) {
+      resource = inMemoryResources.find((r) => r._id === id);
+    }
+
+    if (!resource) {
+      res.status(404).json({ success: false, message: `Resource with ID '${id}' not found` });
+      return;
+    }
+
+    // 3. Extract text from local PDF (or HTML) in /uploads, capped to ~12,000 chars
+    let extractedText = '';
+    let usedPdf = false;
+    const rawUrl: string = resource.fileUrl || '';
+
+    if (rawUrl.startsWith('/uploads/') || rawUrl.startsWith('uploads/')) {
+      const uploadsDir = path.join(process.cwd(), 'uploads');
+      const localFilePath = path.join(uploadsDir, path.basename(rawUrl));
+
+      if (fs.existsSync(localFilePath)) {
+        const ext = path.extname(localFilePath).toLowerCase();
+        if (ext === '.pdf') {
+          try {
+            const buffer = fs.readFileSync(localFilePath);
+            const parser = new PDFParse({ data: buffer });
+            try {
+              const parsed = await parser.getText();
+              extractedText = (parsed.text || '').replace(/\s+/g, ' ').trim().slice(0, 12000);
+              if (extractedText.length > 50) {
+                usedPdf = true;
+              }
+            } finally {
+              await parser.destroy().catch(() => {});
+            }
+          } catch (pdfErr) {
+            console.warn('[Quiz] pdf-parse failed, falling back to metadata:', pdfErr);
+          }
+        } else if (ext === '.html' || ext === '.htm' || ext === '.txt') {
+          try {
+            const rawHtml = fs.readFileSync(localFilePath, 'utf-8');
+            extractedText = rawHtml
+              .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+              .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+              .replace(/<[^>]+>/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim()
+              .slice(0, 12000);
+          } catch {
+            // ignore read error, fallback to metadata
+          }
+        }
+      }
+    }
+
+    // 4. Call Gemini 2.5 Flash with structured JSON output
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (apiKey) {
+      try {
+        const ai = new GoogleGenAI({ apiKey });
+        const prompt = extractedText
+          ? `Generate exactly 5 challenging, university exam-style multiple-choice questions (MCQs) based on the following academic resource.
+
+Resource Title: ${resource.title}
+Subject Code: ${resource.subjectCode || 'N/A'}
+Branch: ${resource.branch || 'CSE'}
+Semester: ${resource.semester}
+Category: ${resource.category}
+
+Extracted Document Content:
+${extractedText}
+
+Requirements:
+- Each question must have exactly 4 distinct options.
+- correctIndex must be an integer 0, 1, 2, or 3 corresponding to the right option.
+- explanation must concisely explain why the answer is correct for exam revision.`
+          : `Generate exactly 5 challenging, university exam-style multiple-choice questions (MCQs) for the following academic topic:
+
+Resource Title: ${resource.title}
+Subject Code: ${resource.subjectCode || 'N/A'}
+Branch: ${resource.branch || 'CSE'}
+Semester: ${resource.semester}
+Category: ${resource.category}
+Course Type: ${resource.courseType || 'Core Theory'}
+
+Requirements:
+- Test core concepts, formulas, algorithms, or derivations implied by the title and subject.
+- Each question must have exactly 4 distinct options.
+- correctIndex must be an integer 0, 1, 2, or 3 corresponding to the right option.
+- explanation must concisely explain why the answer is correct for exam revision.`;
+
+        const response = await ai.models.generateContent({
+          model: 'gemini-2.5-flash',
+          contents: prompt,
+          config: {
+            temperature: 0.4,
+            responseMimeType: 'application/json',
+            responseJsonSchema: {
+              type: Type.OBJECT,
+              properties: {
+                questions: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      question: { type: Type.STRING },
+                      options: {
+                        type: Type.ARRAY,
+                        items: { type: Type.STRING },
+                      },
+                      correctIndex: { type: Type.INTEGER },
+                      explanation: { type: Type.STRING },
+                    },
+                    required: ['question', 'options', 'correctIndex', 'explanation'],
+                  },
+                },
+              },
+              required: ['questions'],
+            },
+          },
+        });
+
+        const parsedJson = JSON.parse(response.text || '{}');
+        const rawQuestions: any[] = Array.isArray(parsedJson.questions) ? parsedJson.questions : [];
+        const validQuestions: QuizQuestion[] = rawQuestions
+          .filter(
+            (q) =>
+              typeof q?.question === 'string' &&
+              Array.isArray(q?.options) &&
+              q.options.length === 4 &&
+              typeof q?.correctIndex === 'number' &&
+              q.correctIndex >= 0 &&
+              q.correctIndex <= 3 &&
+              typeof q?.explanation === 'string'
+          )
+          .slice(0, 5);
+
+        if (validQuestions.length >= 3) {
+          const result: CachedQuiz = {
+            resourceId: id,
+            title: resource.title,
+            subjectCode: resource.subjectCode,
+            questions: validQuestions,
+            source: usedPdf ? 'pdf-gemini' : 'metadata-gemini',
+            generatedAt: new Date().toISOString(),
+          };
+          quizCache.set(id, result);
+          res.status(200).json({
+            success: true,
+            cached: false,
+            data: result,
+          });
+          return;
+        }
+      } catch (aiErr: any) {
+        console.warn('[Quiz] Gemini generation failed, using fallback:', aiErr?.message || aiErr);
+      }
+    }
+
+    // 5. Offline / Quota Fallback
+    const fallbackResult: CachedQuiz = {
+      resourceId: id,
+      title: resource.title,
+      subjectCode: resource.subjectCode,
+      questions: buildFallbackQuiz(resource),
+      source: 'offline-fallback',
+      generatedAt: new Date().toISOString(),
+    };
+    quizCache.set(id, fallbackResult);
+
+    res.status(200).json({
+      success: true,
+      cached: false,
+      data: fallbackResult,
+    });
+  } catch (error: any) {
+    console.error('Error generating resource quiz:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to generate AI quiz',
+      error: error.message,
+    });
+  }
 }
 
