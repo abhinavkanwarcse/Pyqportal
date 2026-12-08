@@ -278,24 +278,25 @@ Ask me any academic doubt, derivation, or topic you are preparing for exams.
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-4">
+    <div className="max-w-4xl mx-auto">
+      <div className="cyber-beam bg-white/95 dark:bg-slate-950/80 backdrop-blur-md rounded-2xl sm:rounded-3xl p-3 sm:p-5 border border-sky-100 dark:border-white/10 shadow-md dark:shadow-xl space-y-3 sm:space-y-4">
       {/* Concierge Header Bar */}
-      <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white/95 dark:bg-[#090D16]/90 rounded-xl sm:rounded-2xl p-3.5 sm:p-5 border border-sky-100 dark:border-white/10 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 dark:from-[#4F46E5] dark:to-[#2563EB] text-white flex items-center justify-center shadow-sm">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <h1 className="text-lg font-bold text-slate-900 tracking-tight">
+              <h1 className="text-lg font-bold text-slate-900 dark:text-[#F8FAFC] tracking-tight">
                 Smart AI Academic Concierge
               </h1>
-              <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold text-[11px] border border-indigo-100">
+              <span className="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-cyan-500/15 text-indigo-700 dark:text-cyan-300 font-semibold text-[11px] border border-indigo-100 dark:border-cyan-400/30">
                 Direct Resource Fetcher
               </span>
             </div>
-            <p className="text-xs text-slate-500">
-              Ask doubts & topics — answers come with direct 1-click PYQs and study files from the database.
+            <p className="text-xs text-slate-500 dark:text-[#CBD5E1]">
+              Ask doubts &amp; topics — answers come with direct 1-click PYQs and study files from the database.
             </p>
           </div>
         </div>
@@ -338,7 +339,7 @@ Ask me any academic doubt, derivation, or topic you are preparing for exams.
       )}
 
       {/* Chat Messages Log Area */}
-      <div className="bg-slate-50/60 rounded-3xl p-4 sm:p-6 border border-slate-200/80 min-h-[460px] max-h-[640px] overflow-y-auto space-y-6">
+      <div className="bg-slate-50/70 dark:bg-[#090D16]/75 rounded-2xl sm:rounded-3xl p-3 sm:p-6 border border-sky-100 dark:border-white/10 min-h-[380px] sm:min-h-[460px] max-h-[640px] overflow-y-auto space-y-4 sm:space-y-6">
         {messages.map((msg) => (
           <div
             key={msg.id}
@@ -348,8 +349,8 @@ Ask me any academic doubt, derivation, or topic you are preparing for exams.
             <div
               className={`max-w-[92%] sm:max-w-[85%] rounded-2xl ${
                 msg.role === 'user'
-                  ? 'bg-indigo-600 text-white p-4 sm:p-5 rounded-br-xs shadow-xs'
-                  : 'bg-white text-slate-900 p-5 sm:p-6 rounded-bl-xs border border-slate-200/90 shadow-xs'
+                  ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white p-4 sm:p-5 rounded-br-xs shadow-xs'
+                  : 'bg-white/95 dark:bg-slate-950/85 text-slate-900 dark:text-[#F8FAFC] p-5 sm:p-6 rounded-bl-xs border border-sky-100 dark:border-white/10 shadow-xs'
               }`}
             >
               {/* Header inside assistant message */}
@@ -566,7 +567,7 @@ Ask me any academic doubt, derivation, or topic you are preparing for exams.
               type="button"
               onClick={() => sendMessage(topicItem.query)}
               disabled={loading}
-              className="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 text-xs font-medium border border-slate-200 shadow-2xs whitespace-nowrap transition disabled:opacity-50 shrink-0"
+              className="px-3 py-1.5 rounded-full bg-white/95 dark:bg-[#090D16] hover:bg-indigo-50 dark:hover:bg-[#131C2E] hover:text-indigo-700 dark:hover:text-cyan-300 hover:border-indigo-300 dark:hover:border-cyan-400/50 text-slate-700 dark:text-[#CBD5E1] text-xs font-medium border border-sky-100 dark:border-white/10 shadow-2xs whitespace-nowrap transition disabled:opacity-50 shrink-0 cursor-pointer"
             >
               {topicItem.label}
             </button>
@@ -575,7 +576,7 @@ Ask me any academic doubt, derivation, or topic you are preparing for exams.
       </div>
 
       {/* Prompt Composer Box */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-xs space-y-3">
+      <div className="bg-white/95 dark:bg-[#090D16]/90 rounded-2xl p-4 border border-sky-100 dark:border-white/10 shadow-xs space-y-3">
         {/* Controls Bar (Mode Selection & Semester Filter) */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 text-xs">
           <div className="flex items-center gap-1.5">
@@ -682,6 +683,7 @@ Ask me any academic doubt, derivation, or topic you are preparing for exams.
           <span>Press Enter to send (Shift+Enter for new line)</span>
           <span>Instantly connects doubts to database resources</span>
         </div>
+      </div>
       </div>
     </div>
   );
