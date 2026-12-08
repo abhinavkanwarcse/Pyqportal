@@ -7,6 +7,8 @@ import resourceRoutes from "./server/routes/resourceRoutes.js";
 import userRoutes from "./server/routes/userRoutes.js";
 import aiRoutes from "./server/routes/aiRoutes.js";
 import adminRoutes from "./server/routes/adminRoutes.js";
+import leaderboardRoutes from "./server/routes/leaderboardRoutes.js";
+import authRoutes from "./server/routes/authRoutes.js";
 
 async function startServer(): Promise<void> {
   const app = express();
@@ -109,6 +111,8 @@ async function startServer(): Promise<void> {
   app.use("/api/users", userRoutes);
   app.use("/api/ai", aiRoutes);
   app.use("/api/admin", adminRoutes);
+  app.use("/api/leaderboard", leaderboardRoutes);
+  app.use("/api/auth", authRoutes);
 
   // 8. Global error handler
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
