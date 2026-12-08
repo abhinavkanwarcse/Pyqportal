@@ -245,7 +245,7 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 sm:p-8 max-w-3xl mx-auto">
+    <div className="bg-white/95 dark:bg-slate-950/85 backdrop-blur-xl rounded-2xl border border-sky-100 dark:border-cyan-400/20 shadow-xl p-6 sm:p-8 max-w-3xl mx-auto">
       <div className="flex items-start justify-between pb-5 border-b border-slate-100">
         <div>
           <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
@@ -340,7 +340,7 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
         </div>
 
         {/* 3. Subject Code & Subject Name */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
           <div>
             <label className="block text-xs font-semibold text-slate-800 mb-1">
               Subject Code <span className="text-xs font-normal text-slate-400">(Optional)</span>
@@ -371,7 +371,7 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
         </div>
 
         {/* 3. Semester, Course Type, and Year */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4">
           <div>
             <label className="block text-xs font-semibold text-slate-800 mb-1">
               Semester <span className="text-rose-500">*</span>
@@ -428,7 +428,7 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
         </div>
 
         {/* 4. Category & Uploader */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
           <div>
             <label className="block text-xs font-semibold text-slate-800 mb-1">
               Resource Category <span className="text-rose-500">*</span>
@@ -560,13 +560,15 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
                   aria-label="Upload file by drag and drop or clicking to browse"
                   className={`border-2 border-dashed rounded-2xl p-7 flex flex-col items-center justify-center cursor-pointer transition-all duration-150 text-center select-none ${
                     isDragging
-                      ? 'border-indigo-500 bg-indigo-50/80 ring-4 ring-indigo-500/10 scale-[1.01]'
-                      : 'border-slate-200 hover:border-indigo-400 bg-slate-50/50 hover:bg-indigo-50/20'
+                      ? 'border-[#84CC16] bg-[#ECFCCB]/60 dark:bg-[#84CC16]/15 ring-4 ring-[#84CC16]/20 scale-[1.01]'
+                      : 'border-cyan-400/60 dark:border-cyan-400/45 hover:border-[#84CC16] dark:hover:border-[#84CC16] bg-sky-50/40 dark:bg-[#090D16]/70 hover:bg-[#ECFCCB]/25 dark:hover:bg-[#131C2E]/80'
                   }`}
                 >
                   <div
                     className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-3 transition-transform ${
-                      isDragging ? 'bg-indigo-600 text-white scale-110' : 'bg-indigo-100 text-indigo-600'
+                      isDragging
+                        ? 'bg-[#84CC16] text-[#0F172A] scale-110'
+                        : 'bg-cyan-100/80 dark:bg-cyan-500/15 text-cyan-700 dark:text-cyan-300'
                     }`}
                   >
                     <UploadCloud className="w-6 h-6" />
@@ -711,10 +713,10 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
             id="submit-resource-btn"
             type="submit"
             disabled={loading}
-            className="flex items-center space-x-2 px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition disabled:opacity-50"
+            className="flex items-center space-x-2 px-6 py-2.5 bg-[#84CC16] hover:brightness-105 text-[#0F172A] text-xs sm:text-sm font-bold rounded-xl shadow-md shadow-[#84CC16]/25 transition disabled:opacity-50 cursor-pointer"
           >
             <Upload className="w-4 h-4" />
-            <span>{loading ? 'Uploading Resource...' : 'Submit Resource'}</span>
+            <span>{loading ? 'Publishing Resource...' : 'Publish Resource'}</span>
           </button>
         </div>
       </form>
