@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   FolderOpen,
   RefreshCw,
@@ -14,9 +15,11 @@ import {
   Radio,
   X,
   SlidersHorizontal,
+  Bookmark,
 } from 'lucide-react';
 import { ResourceDoc } from '../types.js';
 import { ResourceCard } from './ResourceCard.js';
+import { getBookmarkedResourceIds } from '../services/api.js';
 
 interface ResourceBrowserProps {
   resources: ResourceDoc[];
@@ -40,6 +43,7 @@ interface ResourceBrowserProps {
   onReset: () => void;
   onUpvote: (id: string) => Promise<void>;
   onAskAi: (resource: ResourceDoc) => void;
+  onStartQuiz?: (resource: ResourceDoc) => void;
   onOpenUpload: () => void;
 }
 
@@ -59,13 +63,24 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
   onReset,
   onUpvote,
   onAskAi,
+  onStartQuiz,
   onOpenUpload,
 }) => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(() => getBookmarkedResourceIds());
+
+  const refreshBookmarks = () => {
+    setBookmarkedIds(getBookmarkedResourceIds());
+  };
 
   // Client-side filtering
   const filteredResources = useMemo(() => {
     let list = [...resources];
+
+    if (savedOnly) {
+      list = list.filter((r) => bookmarkedIds.has(r._id));
+    }
 
     if (branch && branch !== 'all') {
       list = list.filter((r) => r.branch && r.branch.toUpperCase() === branch.toUpperCase());
@@ -99,7 +114,7 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
     }
 
     return list;
-  }, [resources, search, branch, category, semester, sort]);
+  }, [resources, search, branch, category, semester, sort, savedOnly, bookmarkedIds]);
 
   const branches = [
     { id: '', label: 'All Branches', icon: Layers },
@@ -116,33 +131,49 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
   ];
 
   const semesters = ['1', '2', '3', '4', '5', '6', '7', '8'];
+  const shouldReduceMotion = useReducedMotion();
 
-  const hasActiveFilters = Boolean(search || branch || category || semester || sort !== 'latest');
+  const hasActiveFilters = Boolean(search || branch || category || semester || savedOnly || sort !== 'latest');
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Streamlined Minimalist Control Strip */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-4">
+      <div className="bg-white/95 dark:bg-slate-950/80 backdrop-blur-lg rounded-xl sm:rounded-2xl p-3 sm:p-5 border border-sky-100 dark:border-white/10 shadow-sm dark:shadow-lg space-y-3 sm:space-y-4">
         {/* Top Row: Branch Pills & View Toggles */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
           {/* Department / Branch Selector Chips */}
           <div className="flex items-center gap-1.5 flex-wrap">
             {branches.map((b) => {
               const Icon = b.icon;
               const isSelected = (branch === '' && b.id === '') || branch === b.id;
+              const dayTint =
+                b.id === 'CSE'
+                  ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/70 hover:bg-indigo-100/80'
+                  : b.id === 'DSAI'
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/70 hover:bg-emerald-100/80'
+                  : b.id === 'ECE'
+                  ? 'bg-amber-50 text-amber-700 border border-amber-200/70 hover:bg-amber-100/80'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200/70';
               return (
                 <button
                   key={b.id || 'all'}
                   id={`filter-branch-${b.id || 'all'}`}
                   onClick={() => setBranch(b.id)}
-                  className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
+                  className={`relative inline-flex items-center space-x-1 sm:space-x-1.5 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-indigo-600 text-white shadow-2xs font-bold'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+                      ? 'text-white font-bold'
+                      : `${dayTint} dark:bg-[#090D16] dark:border dark:border-[#334155] dark:text-[#CBD5E1] dark:hover:bg-[#131C2E] dark:hover:text-[#F8FAFC] dark:hover:border-[#22D3EE]/50`
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{b.label}</span>
+                  {isSelected && (
+                    <motion.span
+                      layoutId="browseBranchPill"
+                      transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                      className="absolute inset-0 rounded-full bg-indigo-600 dark:bg-gradient-to-r dark:from-[#4F46E5] dark:to-[#2563EB] dark:border dark:border-[#22D3EE]/40 shadow-2xs"
+                    />
+                  )}
+                  <Icon className="relative z-10 w-3.5 h-3.5" />
+                  <span className="relative z-10">{b.label}</span>
                 </button>
               );
             })}
@@ -150,14 +181,14 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
 
           {/* Right Controls: Sort & Grid/List View Mode */}
           <div className="flex items-center space-x-2 shrink-0 self-end sm:self-auto">
-            <div className="flex items-center space-x-1.5 bg-slate-100 px-2.5 py-1 rounded-xl text-xs text-slate-600">
-              <ArrowUpDown className="w-3 h-3 text-slate-400" />
+            <div className="flex items-center space-x-1.5 bg-slate-100 dark:bg-[#090D16] dark:border dark:border-[#334155] px-2.5 py-1.5 rounded-xl text-xs text-slate-600 dark:text-[#CBD5E1]">
+              <ArrowUpDown className="w-3 h-3 text-slate-400 dark:text-[#94A3B8]" />
               <select
                 id="filter-sort-select"
                 value={sort}
                 onChange={(e) => setSort(e.target.value)}
                 aria-label="Sort resources"
-                className="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer"
+                className="bg-transparent text-xs font-semibold text-slate-800 dark:text-[#F8FAFC] dark:bg-[#090D16] focus:outline-none cursor-pointer"
               >
                 <option value="latest">Latest First</option>
                 <option value="upvotes">Most Upvoted</option>
@@ -165,16 +196,16 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
               </select>
             </div>
 
-            <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/60">
+            <div className="inline-flex rounded-xl bg-slate-100 dark:bg-[#090D16] p-1 border border-slate-200/60 dark:border-[#334155]">
               <button
                 id="view-mode-grid-btn"
                 onClick={() => setViewMode('grid')}
                 title="Grid View"
                 aria-label="Grid View"
-                className={`p-1.5 rounded-lg transition ${
+                className={`p-1.5 rounded-lg transition cursor-pointer ${
                   viewMode === 'grid'
-                    ? 'bg-white text-indigo-600 shadow-xs'
-                    : 'text-slate-400 hover:text-slate-600'
+                    ? 'bg-white dark:bg-[#131C2E] text-indigo-600 dark:text-[#22D3EE] shadow-xs'
+                    : 'text-slate-400 dark:text-[#CBD5E1] hover:text-slate-600 dark:hover:text-[#F8FAFC]'
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
@@ -184,10 +215,10 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
                 onClick={() => setViewMode('list')}
                 title="List View"
                 aria-label="List View"
-                className={`p-1.5 rounded-lg transition ${
+                className={`p-1.5 rounded-lg transition cursor-pointer ${
                   viewMode === 'list'
-                    ? 'bg-white text-indigo-600 shadow-xs'
-                    : 'text-slate-400 hover:text-slate-600'
+                    ? 'bg-white dark:bg-[#131C2E] text-indigo-600 dark:text-[#22D3EE] shadow-xs'
+                    : 'text-slate-400 dark:text-[#CBD5E1] hover:text-slate-600 dark:hover:text-[#F8FAFC]'
                 }`}
               >
                 <List className="w-3.5 h-3.5" />
@@ -197,7 +228,7 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
         </div>
 
         {/* Secondary Row: Category Tabs & Semester Filter */}
-        <div className="pt-2 border-t border-slate-100 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div className="pt-2 border-t border-slate-100 dark:border-[#334155]/80 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-3">
           {/* Category Tabs */}
           <div className="flex items-center gap-1.5 flex-wrap">
             {categories.map((c) => {
@@ -207,21 +238,42 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
                   key={c.id || 'all'}
                   id={`filter-cat-${c.id || 'all'}`}
                   onClick={() => setCategory(c.id)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition ${
+                  className={`relative px-2.5 py-1 sm:px-3 rounded-full text-[11px] sm:text-xs font-medium transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-slate-900 text-white font-bold'
-                      : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100'
+                      ? 'text-white dark:text-[#090D16] font-bold'
+                      : 'text-slate-500 dark:text-[#CBD5E1] dark:bg-[#090D16] dark:border dark:border-[#334155] hover:text-slate-800 dark:hover:text-[#F8FAFC] hover:bg-slate-100 dark:hover:bg-[#131C2E] dark:hover:border-[#22D3EE]/50'
                   }`}
                 >
-                  {c.label}
+                  {isSelected && (
+                    <motion.span
+                      layoutId="browseCategoryPill"
+                      transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                      className="absolute inset-0 rounded-full bg-slate-900 dark:bg-[#F8FAFC]"
+                    />
+                  )}
+                  <span className="relative z-10">{c.label}</span>
                 </button>
               );
             })}
+
+            {/* Saved Bookmarks Toggle Pill */}
+            <button
+              id="filter-saved-btn"
+              onClick={() => setSavedOnly((prev) => !prev)}
+              className={`inline-flex items-center space-x-1 sm:space-x-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition border cursor-pointer ${
+                savedOnly
+                  ? 'bg-indigo-600 dark:bg-cyan-500/20 text-white dark:text-cyan-300 border-indigo-600 dark:border-cyan-400 shadow-2xs'
+                  : 'bg-white dark:bg-[#090D16] text-slate-600 dark:text-[#CBD5E1] border-slate-200 dark:border-[#334155] hover:border-indigo-300 dark:hover:border-cyan-400/50'
+              }`}
+            >
+              <Bookmark className={`w-3 h-3 ${savedOnly ? 'fill-current' : ''}`} />
+              <span>Saved ({bookmarkedIds.size})</span>
+            </button>
           </div>
 
           {/* Semester Chips & Reset */}
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] font-semibold text-slate-400 mr-1">Semester:</span>
+            <span className="text-[11px] font-semibold text-slate-400 dark:text-[#94A3B8] mr-1">Semester:</span>
             {semesters.map((sem) => {
               const isSelected = semester === sem;
               return (
@@ -229,13 +281,20 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
                   key={sem}
                   id={`filter-sem-${sem}`}
                   onClick={() => setSemester(semester === sem ? '' : sem)}
-                  className={`w-6 h-6 rounded-lg text-[11px] font-bold transition flex items-center justify-center ${
+                  className={`relative w-7 h-7 rounded-sm text-[11px] font-mono font-bold transition-colors flex items-center justify-center cursor-pointer ${
                     isSelected
-                      ? 'bg-indigo-600 text-white shadow-2xs'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      ? 'text-white dark:text-[#22D3EE]'
+                      : 'bg-slate-100 dark:bg-[#090D16] dark:border dark:border-[#334155] text-slate-600 dark:text-[#CBD5E1] hover:bg-slate-200 dark:hover:bg-[#131C2E] dark:hover:border-[#22D3EE] dark:hover:text-[#22D3EE]'
                   }`}
                 >
-                  {sem}
+                  {isSelected && (
+                    <motion.span
+                      layoutId="browseSemesterPill"
+                      transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                      className="absolute inset-0 rounded-sm bg-indigo-600 dark:bg-[#131C2E] dark:border dark:border-[#22D3EE] shadow-2xs"
+                    />
+                  )}
+                  <span className="relative z-10">{sem}</span>
                 </button>
               );
             })}
@@ -243,8 +302,11 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
             {hasActiveFilters && (
               <button
                 id="reset-all-filters-btn"
-                onClick={onReset}
-                className="ml-2 inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 transition"
+                onClick={() => {
+                  setSavedOnly(false);
+                  onReset();
+                }}
+                className="ml-2 inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-rose-600 dark:text-[#FFB4AB] bg-rose-50 dark:bg-[#FFB4AB]/15 hover:bg-rose-100 dark:hover:bg-[#FFB4AB]/25 dark:border dark:border-[#FFB4AB]/40 transition cursor-pointer"
                 title="Clear all active filters"
               >
                 <X className="w-3 h-3" />
@@ -257,17 +319,17 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
 
       {/* Active Context / Search Banner if user searched */}
       {search.trim() && (
-        <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-indigo-50/60 border border-indigo-100 text-xs text-indigo-900">
+        <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-indigo-50/60 dark:bg-[#090D16] border border-indigo-100 dark:border-[#22D3EE]/35 text-xs text-indigo-900 dark:text-[#F8FAFC]">
           <div className="flex items-center space-x-2">
             <span>
               Search results for <strong className="font-bold">"{search}"</strong>
             </span>
-            <span className="text-slate-400">•</span>
-            <span className="text-slate-600">{filteredResources.length} items found</span>
+            <span className="text-slate-400 dark:text-[#94A3B8]">•</span>
+            <span className="text-slate-600 dark:text-[#22D3EE]">{filteredResources.length} items found</span>
           </div>
           <button
             onClick={() => setSearch('')}
-            className="font-bold text-indigo-700 hover:text-indigo-950 underline text-[11px]"
+            className="font-bold text-indigo-700 dark:text-[#22D3EE] hover:text-indigo-950 underline text-[11px] cursor-pointer"
           >
             Clear Search
           </button>
@@ -276,12 +338,12 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
 
       {/* Clean Grid Layout with Generous Spacing */}
       {loading ? (
-        <div className="py-24 text-center bg-white rounded-3xl border border-slate-200/80 shadow-xs">
-          <RefreshCw className="w-8 h-8 text-indigo-600 animate-spin mx-auto mb-3" />
-          <p className="text-xs text-slate-700 font-bold">
+        <div className="py-24 text-center bg-white dark:obsidian-card dark:backdrop-blur-md rounded-3xl border border-slate-200/80 dark:border-[#334155] shadow-xs">
+          <RefreshCw className="w-8 h-8 text-indigo-600 dark:text-[#22D3EE] animate-spin mx-auto mb-3" />
+          <p className="text-xs text-slate-700 dark:text-[#F8FAFC] font-bold">
             Loading verified academic materials...
           </p>
-          <p className="text-[11px] text-slate-400 mt-1">
+          <p className="text-[11px] text-slate-400 dark:text-[#94A3B8] mt-1">
             Querying previous year questions, notes, and lab manuals
           </p>
         </div>
@@ -289,42 +351,55 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
         <div
           className={
             viewMode === 'grid'
-              ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'
-              : 'space-y-3'
+              ? 'grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6'
+              : 'space-y-2.5 sm:space-y-3'
           }
         >
-          {filteredResources.map((item) => (
-            <ResourceCard
+          {filteredResources.map((item, idx) => (
+            <motion.div
               key={item._id}
-              resource={item}
-              onUpvote={onUpvote}
-              onAskAi={onAskAi}
-              viewMode={viewMode}
-            />
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                duration: 0.24,
+                delay: shouldReduceMotion ? 0 : Math.min(idx * 0.035, 0.28),
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="h-full"
+            >
+              <ResourceCard
+                resource={item}
+                onUpvote={onUpvote}
+                onAskAi={onAskAi}
+                onStartQuiz={onStartQuiz}
+                onBookmarkChange={refreshBookmarks}
+                viewMode={viewMode}
+              />
+            </motion.div>
           ))}
         </div>
       ) : (
         /* Clean Empty State */
-        <div className="bg-white rounded-3xl p-12 text-center border border-slate-200/80 shadow-xs space-y-4 max-w-md mx-auto my-6">
-          <div className="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto shadow-inner">
+        <div className="bg-white dark:obsidian-card dark:backdrop-blur-md rounded-3xl p-12 text-center border border-slate-200/80 dark:border-[#334155] shadow-xs space-y-4 max-w-md mx-auto my-6">
+          <div className="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-[#2563EB]/20 text-indigo-600 dark:text-[#22D3EE] flex items-center justify-center mx-auto shadow-inner">
             <FolderOpen className="w-7 h-7" />
           </div>
           <div className="space-y-1.5">
-            <h3 className="text-base font-bold text-slate-900">No Resources Found</h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <h3 className="text-base font-bold text-slate-900 dark:text-[#F8FAFC]">No Resources Found</h3>
+            <p className="text-xs text-slate-500 dark:text-[#CBD5E1] leading-relaxed">
               No previous year questions or lecture notes match your active branch or search criteria.
             </p>
           </div>
           <div className="pt-2 flex items-center justify-center space-x-2">
             <button
               onClick={onReset}
-              className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+              className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#090D16] dark:border dark:border-[#334155] hover:bg-slate-200 dark:hover:bg-[#131C2E] text-slate-700 dark:text-[#CBD5E1] text-xs font-bold transition cursor-pointer"
             >
               Reset Filters
             </button>
             <button
               onClick={onOpenUpload}
-              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-xs"
+              className="px-4 py-2 rounded-xl bg-indigo-600 dark:bg-[#84CC16] hover:bg-indigo-700 dark:hover:opacity-90 text-white dark:text-[#0F172A] text-xs font-bold transition shadow-xs cursor-pointer"
             >
               Upload Material
             </button>
