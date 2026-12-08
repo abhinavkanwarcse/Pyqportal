@@ -8,6 +8,7 @@ import {
   upvoteResource,
   downloadResource,
   viewResource,
+  generateResourceQuiz,
 } from '../controllers/resourceController.js';
 
 const router = Router();
@@ -63,5 +64,11 @@ router.get('/:id/view', viewResource);
  */
 router.patch('/:id/upvote', upvoteResource);
 router.post('/:id/upvote', upvoteResource);
+
+/**
+ * @route   POST /api/resources/:id/quiz
+ * @desc    Generate 5-question AI MCQ quiz from resource PDF or metadata
+ */
+router.post('/:id/quiz', generateResourceQuiz);
 
 export default router;
