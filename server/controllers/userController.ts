@@ -1,65 +1,11 @@
 import { Request, Response } from 'express';
-import { User, IUser } from '../models/User.js';
+import { User } from '../models/User.js';
 import { isDBConnected } from '../config/db.js';
-
-const DEFAULT_SEED_USERS = [
-  {
-    _id: 'usr-prof-1',
-    name: 'Dr. Aris Thorne',
-    email: 'thorne@university.edu',
-    role: 'admin',
-    department: 'Computer Science & Engineering',
-    semester: 5,
-    createdAt: new Date(),
-  },
-  {
-    _id: 'usr-prof-2',
-    name: 'Prof. Sarah Jenkins',
-    email: 'jenkins@university.edu',
-    role: 'admin',
-    department: 'Data Science & AI',
-    semester: 6,
-    createdAt: new Date(),
-  },
-  {
-    _id: 'usr-stud-1',
-    name: 'Rohan Sharma',
-    email: 'rohan.s@student.edu',
-    role: 'student',
-    department: 'Computer Science',
-    semester: 3,
-    createdAt: new Date(),
-  },
-  {
-    _id: 'usr-stud-2',
-    name: 'Ananya Verma',
-    email: 'ananya.v@student.edu',
-    role: 'student',
-    department: 'Data Science & AI',
-    semester: 5,
-    createdAt: new Date(),
-  },
-  {
-    _id: 'usr-stud-3',
-    name: 'Vikram Patel',
-    email: 'vikram.p@student.edu',
-    role: 'student',
-    department: 'Computer Science',
-    semester: 6,
-    createdAt: new Date(),
-  },
-  {
-    _id: 'usr-stud-4',
-    name: 'Pooja Iyer',
-    email: 'pooja.i@student.edu',
-    role: 'student',
-    department: 'Electronics & Communication',
-    semester: 3,
-    createdAt: new Date(),
-  },
-];
-
-let inMemoryUsers: any[] = [...DEFAULT_SEED_USERS];
+import {
+  getInMemoryUsers,
+  addInMemoryUser,
+  inferBranch,
+} from '../utils/gamification.js';
 
 /**
  * @desc    Create a new user (Student or Admin)
@@ -77,7 +23,7 @@ export async function createUser(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const assignedRole = role === 'admin' ? 'admin' : 'student';
+    const assignedRole: 'student' | 'admin' = role === 'admin' ? 'admin' : 'student';
     const sem = Number(semester);
 
     if (isNaN(sem) || sem < 1 || sem > 8) {
@@ -103,6 +49,7 @@ export async function createUser(req: Request, res: Response): Promise<void> {
         email: email.toLowerCase().trim(),
         role: assignedRole,
         department: department.trim(),
+        branch: inferBranch(department, req.body.branch),
         semester: sem,
       });
 
@@ -122,11 +69,17 @@ export async function createUser(req: Request, res: Response): Promise<void> {
       email: email.toLowerCase().trim(),
       role: assignedRole,
       department: department.trim(),
+      branch: inferBranch(department, req.body.branch),
       semester: sem,
+      points: 0,
+      uploadsCount: 0,
+      quizzesCompleted: 0,
+      badges: [],
+      completedQuizResourceIds: [],
       createdAt: new Date(),
     };
 
-    inMemoryUsers.push(newUser);
+    addInMemoryUser(newUser);
 
     res.status(201).json({
       success: true,
@@ -160,6 +113,7 @@ export async function getUsers(req: Request, res: Response): Promise<void> {
       return;
     }
 
+    const inMemoryUsers = getInMemoryUsers();
     res.status(200).json({
       success: true,
       count: inMemoryUsers.length,
