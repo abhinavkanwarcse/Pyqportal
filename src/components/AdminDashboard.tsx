@@ -331,9 +331,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in duration-300">
+    <div className="space-y-5 sm:space-y-8 animate-in fade-in duration-300">
       {/* Top Banner / Security Context */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+      <div className="bg-white rounded-xl sm:rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex items-start space-x-4">
             <div className="w-12 h-12 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-100 shrink-0">
@@ -494,54 +494,54 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       )}
 
       {/* Stats Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {/* Card 1: PYQ Papers */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center space-x-4">
-          <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center shrink-0 border border-purple-100">
-            <FileQuestion className="w-6 h-6" />
+        <div className="bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs flex items-center space-x-2.5 sm:space-x-4">
+          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center shrink-0 border border-purple-100">
+            <FileQuestion className="w-4 h-4 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          <div className="min-w-0">
+            <span className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider block truncate">
               Total PYQs
             </span>
-            <div className="flex items-baseline space-x-2 mt-0.5">
-              <span className="text-2xl font-black text-slate-900">
+            <div className="flex items-baseline space-x-1.5 sm:space-x-2 mt-0.5">
+              <span className="text-lg sm:text-2xl font-black text-slate-900">
                 {loading ? '...' : stats?.totalPYQs || 0}
               </span>
-              <span className="text-[11px] text-purple-600 font-medium">Exam Papers</span>
+              <span className="hidden sm:inline text-[11px] text-purple-600 font-medium">Exam Papers</span>
             </div>
           </div>
         </div>
 
         {/* Card 2: Lecture Notes */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center space-x-4">
-          <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 border border-blue-100">
-            <BookOpen className="w-6 h-6" />
+        <div className="bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs flex items-center space-x-2.5 sm:space-x-4">
+          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 border border-blue-100">
+            <BookOpen className="w-4 h-4 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          <div className="min-w-0">
+            <span className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider block truncate">
               Lecture Notes
             </span>
-            <div className="flex items-baseline space-x-2 mt-0.5">
-              <span className="text-2xl font-black text-slate-900">
+            <div className="flex items-baseline space-x-1.5 sm:space-x-2 mt-0.5">
+              <span className="text-lg sm:text-2xl font-black text-slate-900">
                 {loading ? '...' : stats?.totalLectureNotes || 0}
               </span>
-              <span className="text-[11px] text-blue-600 font-medium">Study Guides</span>
+              <span className="hidden sm:inline text-[11px] text-blue-600 font-medium">Study Guides</span>
             </div>
           </div>
         </div>
 
         {/* Card 3: Lab Manuals */}
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex items-center space-x-4">
-          <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0 border border-amber-100">
-            <FlaskConical className="w-6 h-6" />
+        <div className="bg-white p-3 sm:p-5 rounded-xl sm:rounded-2xl border border-slate-200 shadow-xs flex items-center space-x-2.5 sm:space-x-4">
+          <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0 border border-amber-100">
+            <FlaskConical className="w-4 h-4 sm:w-6 sm:h-6" />
           </div>
-          <div>
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          <div className="min-w-0">
+            <span className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider block truncate">
               Lab Manuals
             </span>
-            <div className="flex items-baseline space-x-2 mt-0.5">
-              <span className="text-2xl font-black text-slate-900">
+            <div className="flex items-baseline space-x-1.5 sm:space-x-2 mt-0.5">
+              <span className="text-lg sm:text-2xl font-black text-slate-900">
                 {loading ? '...' : stats?.totalLabManuals || 0}
               </span>
               <span className="text-[11px] text-amber-600 font-medium">Practicals</span>
