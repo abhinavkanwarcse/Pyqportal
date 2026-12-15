@@ -15,6 +15,16 @@ export interface IUser extends Document {
   quizzesCompleted: number;
   badges: string[];
   completedQuizResourceIds: string[];
+  streakDays?: number;
+  lastActiveDate?: string;
+  streakPointsAwardedDate?: string;
+  unlockedResourceIds?: mongoose.Types.ObjectId[];
+  brainGameWins?: number;
+  dailyBranchQuizCount?: number;
+  lastBranchQuizDate?: string;
+  isProSubscriber?: boolean;
+  proPlan?: 'monthly' | 'semester';
+  proExpiryDate?: Date;
   passwordHash?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -94,6 +104,49 @@ const UserSchema = new Schema<IUser>(
       type: [String],
       default: [],
     },
+    streakDays: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    lastActiveDate: {
+      type: String,
+      default: '',
+    },
+    streakPointsAwardedDate: {
+      type: String,
+      default: '',
+    },
+    unlockedResourceIds: {
+      type: [mongoose.Schema.Types.ObjectId],
+      ref: 'Resource',
+      default: [],
+    },
+    brainGameWins: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    dailyBranchQuizCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    lastBranchQuizDate: {
+      type: String,
+      default: '',
+    },
+    isProSubscriber: {
+      type: Boolean,
+      default: false,
+    },
+    proPlan: {
+      type: String,
+      enum: ['monthly', 'semester'],
+    },
+    proExpiryDate: {
+      type: Date,
+    },
     passwordHash: {
       type: String,
       select: false,
@@ -103,6 +156,9 @@ const UserSchema = new Schema<IUser>(
     timestamps: true, // Automatically manages createdAt and updatedAt
   }
 );
+
+// Campus leaderboard performance index
+UserSchema.index({ points: -1 });
 
 // Export Mongoose Model (re-uses existing compiled model if already cached)
 export const User: Model<IUser> = mongoose.models.User || mongoose.model<IUser>('User', UserSchema);

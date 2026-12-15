@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
@@ -494,6 +495,38 @@ export async function resetStudentPassword(req: Request, res: Response): Promise
     res.status(500).json({
       success: false,
       message: 'Failed to reset password.',
+      error: error.message,
+    });
+  }
+}
+
+/**
+ * @route   POST /api/auth/guest-pass
+ * @desc    Issue a short-lived signed Student Pass guest JWT (role: 'guest', guestId)
+ */
+export async function issueGuestPass(req: Request, res: Response): Promise<void> {
+  try {
+    const requestedId =
+      typeof req.body?.guestId === 'string' && req.body.guestId.trim().length >= 6
+        ? req.body.guestId.trim().slice(0, 64)
+        : `guest-${crypto.randomUUID()}`;
+
+    const token = jwt.sign(
+      { role: 'guest', guestId: requestedId },
+      JWT_SECRET,
+      { expiresIn: '24h' }
+    );
+
+    res.status(200).json({
+      success: true,
+      token,
+      guestId: requestedId,
+      role: 'guest',
+    });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to issue Student Pass guest token.',
       error: error.message,
     });
   }

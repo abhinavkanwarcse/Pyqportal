@@ -16,6 +16,8 @@ export const RESOURCE_CATEGORIES: ResourceCategory[] = [
 
 export type AcademicBranch = "CSE" | "DSAI" | "ECE" | "General";
 
+export type AccessTier = "free" | "milestone" | "pro";
+
 export const ACADEMIC_BRANCHES: AcademicBranch[] = [
   "CSE",
   "DSAI",
@@ -38,6 +40,8 @@ export interface IResource extends Document {
   uploadedBy: Types.ObjectId | IUser;
   upvotes: number;
   upvotedBy?: string[];
+  accessTier?: AccessTier;
+  milestoneRequirement?: string;
   createdAt: Date;
   updatedAt?: Date;
 }
@@ -117,6 +121,16 @@ const ResourceSchema = new Schema<IResource>(
       type: [String],
       default: [],
     },
+    accessTier: {
+      type: String,
+      enum: ["free", "milestone", "pro"],
+      default: "free",
+    },
+    milestoneRequirement: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     createdAt: {
       type: Date,
       default: Date.now,
@@ -128,6 +142,7 @@ const ResourceSchema = new Schema<IResource>(
 );
 
 // Indexes to optimize filter queries by branch, semester, subjectCode, and category
+ResourceSchema.index({ semester: 1, branch: 1, subjectCode: 1 });
 ResourceSchema.index({ branch: 1, category: 1, semester: 1 });
 ResourceSchema.index({ branch: 1, semester: 1 });
 ResourceSchema.index({ semester: 1, subjectCode: 1, category: 1 });

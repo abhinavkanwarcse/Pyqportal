@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import jwt from 'jsonwebtoken';
 import { GoogleGenAI, Type } from '@google/genai';
+import { generateWithGeminiFallback } from '../utils/geminiClient.js';
 import { PDFParse } from 'pdf-parse';
 import {
   Resource,
@@ -50,6 +51,8 @@ interface FallbackResource {
   };
   upvotes: number;
   upvotedBy?: string[];
+  accessTier?: 'free' | 'milestone' | 'pro';
+  milestoneRequirement?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -366,6 +369,248 @@ const INITIAL_SEED_RESOURCES: FallbackResource[] = [
     upvotes: 19,
     createdAt: new Date(Date.now() - 86400000 * 8),
     updatedAt: new Date(Date.now() - 86400000 * 8),
+  },
+
+  // --- 10 Game-Locked Dummy Vault Resources ---
+  {
+    _id: 'res-vault-1',
+    title: 'CS401 • Compiler Design & Parsing Topper Vault (LL/LR Tables)',
+    subjectCode: 'CS401',
+    semester: 6,
+    branch: 'CSE',
+    category: 'PYQ',
+    courseType: 'Systems Core',
+    year: 2025,
+    fileUrl: '/uploads/CS401-Compiler-Design-Challenge-Pack.html',
+    uploadedBy: {
+      _id: 'usr-prof-1',
+      name: 'Dr. Aris Thorne',
+      email: 'thorne@university.edu',
+      role: 'admin',
+      department: 'Computer Science & Engineering',
+      semester: 6,
+    },
+    upvotes: 29,
+    accessTier: 'milestone',
+    milestoneRequirement: 'Win 1 Brain Game',
+    createdAt: new Date(Date.now() - 86400000 * 7),
+    updatedAt: new Date(Date.now() - 86400000 * 7),
+  },
+  {
+    _id: 'res-vault-2',
+    title: 'CS304 • DBMS Query Optimization & B+ Trees Solved PYQ',
+    subjectCode: 'CS304',
+    semester: 5,
+    branch: 'CSE',
+    category: 'PYQ',
+    courseType: 'Core Computer Science',
+    year: 2025,
+    fileUrl: '/uploads/CS304-DBMS-Normalization-Solved-Vault.html',
+    uploadedBy: {
+      _id: 'usr-stud-1',
+      name: 'Rohan Sharma',
+      email: 'rohan.s@student.edu',
+      role: 'student',
+      department: 'Computer Science & Engineering',
+      semester: 5,
+    },
+    upvotes: 44,
+    accessTier: 'milestone',
+    milestoneRequirement: 'Win 1 Brain Game',
+    createdAt: new Date(Date.now() - 86400000 * 6),
+    updatedAt: new Date(Date.now() - 86400000 * 6),
+  },
+  {
+    _id: 'res-vault-3',
+    title: 'CS402 • Distributed Systems, Raft & Paxos Cheat-Sheet',
+    subjectCode: 'CS402',
+    semester: 7,
+    branch: 'CSE',
+    category: 'Lecture Notes',
+    courseType: 'Systems Core',
+    year: 2025,
+    fileUrl: '/uploads/CS402-Distributed-Systems-Notes-Vault.html',
+    uploadedBy: {
+      _id: 'usr-prof-1',
+      name: 'Dr. Aris Thorne',
+      email: 'thorne@university.edu',
+      role: 'admin',
+      department: 'Computer Science & Engineering',
+      semester: 7,
+    },
+    upvotes: 33,
+    accessTier: 'milestone',
+    milestoneRequirement: 'Win 1 Brain Game',
+    createdAt: new Date(Date.now() - 86400000 * 5),
+    updatedAt: new Date(Date.now() - 86400000 * 5),
+  },
+  {
+    _id: 'res-vault-4',
+    title: 'DS305 • Natural Language Processing & Attention Solved PYQ',
+    subjectCode: 'DS305',
+    semester: 6,
+    branch: 'DSAI',
+    category: 'PYQ',
+    courseType: 'AI Specialization',
+    year: 2025,
+    fileUrl: '/uploads/DS305-NLP-Transformers-Solved-Vault.html',
+    uploadedBy: {
+      _id: 'usr-stud-2',
+      name: 'Ananya Verma',
+      email: 'ananya.v@student.edu',
+      role: 'student',
+      department: 'Data Science & AI',
+      semester: 6,
+    },
+    upvotes: 38,
+    accessTier: 'milestone',
+    milestoneRequirement: 'Win 1 Brain Game',
+    createdAt: new Date(Date.now() - 86400000 * 4),
+    updatedAt: new Date(Date.now() - 86400000 * 4),
+  },
+  {
+    _id: 'res-vault-5',
+    title: 'DS401 • Reinforcement Learning & MDP Lab Manual',
+    subjectCode: 'DS401',
+    semester: 7,
+    branch: 'DSAI',
+    category: 'Lab Manual',
+    courseType: 'Practical / Lab',
+    year: 2024,
+    fileUrl: '/uploads/DS401-Reinforcement-Learning-Lab-Vault.html',
+    uploadedBy: {
+      _id: 'usr-prof-2',
+      name: 'Prof. Sarah Jenkins',
+      email: 'jenkins@university.edu',
+      role: 'admin',
+      department: 'Data Science & AI',
+      semester: 7,
+    },
+    upvotes: 24,
+    accessTier: 'milestone',
+    milestoneRequirement: 'Win 1 Brain Game',
+    createdAt: new Date(Date.now() - 86400000 * 4),
+    updatedAt: new Date(Date.now() - 86400000 * 4),
+  },
+  {
+    _id: 'res-vault-6',
+    title: 'DS204 • Data Mining, Clustering & Apriori Exam Bank',
+    subjectCode: 'DS204',
+    semester: 4,
+    branch: 'DSAI',
+    category: 'Lecture Notes',
+    courseType: 'Data Science Core',
+    year: 2025,
+    fileUrl: '/uploads/DS204-Data-Mining-Warehousing-Vault.html',
+    uploadedBy: {
+      _id: 'usr-stud-2',
+      name: 'Ananya Verma',
+      email: 'ananya.v@student.edu',
+      role: 'student',
+      department: 'Data Science & AI',
+      semester: 4,
+    },
+    upvotes: 27,
+    accessTier: 'milestone',
+    milestoneRequirement: 'Win 1 Brain Game',
+    createdAt: new Date(Date.now() - 86400000 * 3),
+    updatedAt: new Date(Date.now() - 86400000 * 3),
+  },
+  {
+    _id: 'res-vault-7',
+    title: 'EC302 • CMOS VLSI Design & Timing Analysis Solved PYQ',
+    subjectCode: 'EC302',
+    semester: 6,
+    branch: 'ECE',
+    category: 'PYQ',
+    courseType: 'Core Electronics',
+    year: 2025,
+    fileUrl: '/uploads/EC302-VLSI-CMOS-Design-Vault.html',
+    uploadedBy: {
+      _id: 'usr-stud-3',
+      name: 'Kabir Malhotra',
+      email: 'kabir.m@student.edu',
+      role: 'student',
+      department: 'Electronics & Communication',
+      semester: 6,
+    },
+    upvotes: 31,
+    accessTier: 'milestone',
+    milestoneRequirement: 'Win 1 Brain Game',
+    createdAt: new Date(Date.now() - 86400000 * 3),
+    updatedAt: new Date(Date.now() - 86400000 * 3),
+  },
+  {
+    _id: 'res-vault-8',
+    title: 'EC305 • Electromagnetic Waves & Antenna Array Formula Pack',
+    subjectCode: 'EC305',
+    semester: 5,
+    branch: 'ECE',
+    category: 'Lecture Notes',
+    courseType: 'RF & Microwave',
+    year: 2024,
+    fileUrl: '/uploads/EC305-Antenna-Wave-Propagation-Vault.html',
+    uploadedBy: {
+      _id: 'usr-stud-3',
+      name: 'Kabir Malhotra',
+      email: 'kabir.m@student.edu',
+      role: 'student',
+      department: 'Electronics & Communication',
+      semester: 5,
+    },
+    upvotes: 22,
+    accessTier: 'milestone',
+    milestoneRequirement: 'Win 1 Brain Game',
+    createdAt: new Date(Date.now() - 86400000 * 2),
+    updatedAt: new Date(Date.now() - 86400000 * 2),
+  },
+  {
+    _id: 'res-vault-9',
+    title: 'EC206 • Control Systems Root Locus & Nyquist Lab Guide',
+    subjectCode: 'EC206',
+    semester: 4,
+    branch: 'ECE',
+    category: 'Lab Manual',
+    courseType: 'Practical / Lab',
+    year: 2025,
+    fileUrl: '/uploads/EC206-Control-Systems-Bode-Nyquist-Vault.html',
+    uploadedBy: {
+      _id: 'usr-stud-4',
+      name: 'Pooja Iyer',
+      email: 'pooja.i@student.edu',
+      role: 'student',
+      department: 'Electrical & Electronics',
+      semester: 4,
+    },
+    upvotes: 19,
+    accessTier: 'milestone',
+    milestoneRequirement: 'Win 1 Brain Game',
+    createdAt: new Date(Date.now() - 86400000 * 2),
+    updatedAt: new Date(Date.now() - 86400000 * 2),
+  },
+  {
+    _id: 'res-vault-10',
+    title: 'MA202 • Discrete Mathematics & Graph Theory Bonus PYQ Set',
+    subjectCode: 'MA202',
+    semester: 3,
+    branch: 'General',
+    category: 'PYQ',
+    courseType: 'Core Engineering Mathematics',
+    year: 2025,
+    fileUrl: '/uploads/MA202-Discrete-Math-Graph-Theory-Vault.html',
+    uploadedBy: {
+      _id: 'usr-stud-4',
+      name: 'Pooja Iyer',
+      email: 'pooja.i@student.edu',
+      role: 'student',
+      department: 'Electrical & Electronics',
+      semester: 3,
+    },
+    upvotes: 41,
+    accessTier: 'milestone',
+    milestoneRequirement: 'Win 1 Brain Game',
+    createdAt: new Date(Date.now() - 86400000),
+    updatedAt: new Date(Date.now() - 86400000),
   }
 ];
 
@@ -1067,6 +1312,7 @@ export interface QuizQuestion {
   options: string[];
   correctIndex: number;
   explanation: string;
+  topic?: string;
 }
 
 export interface CachedQuiz {
@@ -1080,13 +1326,15 @@ export interface CachedQuiz {
 
 const quizCache = new Map<string, CachedQuiz>();
 
-function buildFallbackQuiz(resource: any): QuizQuestion[] {
+function buildFallbackQuiz(resource: any, focusTopic?: string): QuizQuestion[] {
   const title = resource.title || 'Academic Topic';
   const subject = resource.subjectCode || resource.branch || 'Core Engineering';
   const category = resource.category || 'PYQ';
+  const topicLabel = focusTopic || title.split(' ').slice(0, 3).join(' ');
 
   return [
     {
+      topic: focusTopic || 'Core Fundamentals',
       question: `Which core aspect is most emphasized in "${title}" (${subject})?`,
       options: [
         'Fundamental principles, edge-case analysis, and exam-level problem solving',
@@ -1151,13 +1399,20 @@ function buildFallbackQuiz(resource: any): QuizQuestion[] {
 export async function generateResourceQuiz(req: Request, res: Response): Promise<void> {
   try {
     const { id } = req.params;
+    const focusTopic =
+      typeof req.body?.focusTopic === 'string' && req.body.focusTopic.trim()
+        ? req.body.focusTopic.trim()
+        : undefined;
+
     if (!id) {
       res.status(400).json({ success: false, message: 'Resource ID is required' });
       return;
     }
 
+    const cacheKey = focusTopic ? `${id}::${focusTopic.toLowerCase()}` : id;
+
     // 1. Return cached quiz immediately if available
-    const cached = quizCache.get(id);
+    const cached = quizCache.get(cacheKey);
     if (cached) {
       res.status(200).json({
         success: true,
@@ -1230,8 +1485,11 @@ export async function generateResourceQuiz(req: Request, res: Response): Promise
     if (apiKey) {
       try {
         const ai = new GoogleGenAI({ apiKey });
+        const focusDirective = focusTopic
+          ? `\nIMPORTANT FOCUS: Every single question MUST specifically drill and test the weak topic "${focusTopic}".\n`
+          : '';
         const prompt = extractedText
-          ? `Generate exactly 5 challenging, university exam-style multiple-choice questions (MCQs) based on the following academic resource.
+          ? `Generate exactly 5 challenging, university exam-style multiple-choice questions (MCQs) based on the following academic resource.${focusDirective}
 
 Resource Title: ${resource.title}
 Subject Code: ${resource.subjectCode || 'N/A'}
@@ -1245,8 +1503,9 @@ ${extractedText}
 Requirements:
 - Each question must have exactly 4 distinct options.
 - correctIndex must be an integer 0, 1, 2, or 3 corresponding to the right option.
-- explanation must concisely explain why the answer is correct for exam revision.`
-          : `Generate exactly 5 challenging, university exam-style multiple-choice questions (MCQs) for the following academic topic:
+- explanation must concisely explain why the answer is correct for exam revision.
+- topic must be a short 2-4 word sub-topic label for that question.`
+          : `Generate exactly 5 challenging, university exam-style multiple-choice questions (MCQs) for the following academic topic:${focusDirective}
 
 Resource Title: ${resource.title}
 Subject Code: ${resource.subjectCode || 'N/A'}
@@ -1259,10 +1518,10 @@ Requirements:
 - Test core concepts, formulas, algorithms, or derivations implied by the title and subject.
 - Each question must have exactly 4 distinct options.
 - correctIndex must be an integer 0, 1, 2, or 3 corresponding to the right option.
-- explanation must concisely explain why the answer is correct for exam revision.`;
+- explanation must concisely explain why the answer is correct for exam revision.
+- topic must be a short 2-4 word sub-topic label for that question.`;
 
-        const response = await ai.models.generateContent({
-          model: 'gemini-2.5-flash',
+        const { response } = await generateWithGeminiFallback(ai, {
           contents: prompt,
           config: {
             temperature: 0.4,
@@ -1282,8 +1541,9 @@ Requirements:
                       },
                       correctIndex: { type: Type.INTEGER },
                       explanation: { type: Type.STRING },
+                      topic: { type: Type.STRING },
                     },
-                    required: ['question', 'options', 'correctIndex', 'explanation'],
+                    required: ['question', 'options', 'correctIndex', 'explanation', 'topic'],
                   },
                 },
               },
@@ -1316,7 +1576,7 @@ Requirements:
             source: usedPdf ? 'pdf-gemini' : 'metadata-gemini',
             generatedAt: new Date().toISOString(),
           };
-          quizCache.set(id, result);
+          quizCache.set(cacheKey, result);
           res.status(200).json({
             success: true,
             cached: false,
@@ -1334,11 +1594,11 @@ Requirements:
       resourceId: id,
       title: resource.title,
       subjectCode: resource.subjectCode,
-      questions: buildFallbackQuiz(resource),
+      questions: buildFallbackQuiz(resource, focusTopic),
       source: 'offline-fallback',
       generatedAt: new Date().toISOString(),
     };
-    quizCache.set(id, fallbackResult);
+    quizCache.set(cacheKey, fallbackResult);
 
     res.status(200).json({
       success: true,

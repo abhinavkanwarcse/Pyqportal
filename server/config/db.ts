@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import dotenv from "dotenv";
+import dns from "node:dns";
 
 dotenv.config();
 
@@ -36,9 +37,22 @@ export async function connectDB(): Promise<void> {
   try {
     console.log("[Database] Connecting to MongoDB Atlas...");
 
-    await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 10000,
-    });
+    try {
+      await mongoose.connect(uri, {
+        serverSelectionTimeoutMS: 10000,
+      });
+    } catch (firstErr: unknown) {
+      const firstMsg = firstErr instanceof Error ? firstErr.message : String(firstErr);
+      if (firstMsg.includes("querySrv") || firstMsg.includes("ESERVFAIL") || firstMsg.includes("EREFUSED")) {
+        console.warn("[Database] SRV DNS lookup failed with system DNS; retrying with 8.8.8.8 / 1.1.1.1...");
+        dns.setServers(["8.8.8.8", "1.1.1.1"]);
+        await mongoose.connect(uri, {
+          serverSelectionTimeoutMS: 10000,
+        });
+      } else {
+        throw firstErr;
+      }
+    }
 
     console.log("[Database] Successfully connected to MongoDB Atlas.");
   } catch (error: unknown) {
@@ -46,7 +60,10 @@ export async function connectDB(): Promise<void> {
 
     console.error("[Database] Connection failed:", message);
 
-    throw error;
+    if (process.env.NODE_ENV === "production") {
+      throw error;
+    }
+    console.warn("[Database] Continuing in development offline/in-memory fallback mode.");
   }
 }
 

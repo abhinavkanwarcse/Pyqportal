@@ -7,6 +7,16 @@ import {
   recordQuizScoreAndAwardPoints,
 } from '../utils/gamification.js';
 
+function maskStudentEmail(email?: string): string {
+  const clean = String(email || '').trim().toLowerCase();
+  const atIdx = clean.indexOf('@');
+  if (atIdx <= 0) return '';
+  const local = clean.slice(0, atIdx);
+  const domain = clean.slice(atIdx);
+  const visible = local.slice(0, Math.min(7, Math.max(2, Math.ceil(local.length / 2))));
+  return `${visible}***${domain}`;
+}
+
 /**
  * @desc    Get top 15 students sorted by points descending
  * @route   GET /api/leaderboard
@@ -25,6 +35,7 @@ export async function getLeaderboard(req: Request, res: Response): Promise<void>
         .map((u: any) => ({
           _id: String(u._id),
           name: u.name,
+          email: maskStudentEmail(u.email),
           branch: inferBranch(u.department, u.branch),
           department: u.department,
           semester: u.semester,
@@ -51,6 +62,7 @@ export async function getLeaderboard(req: Request, res: Response): Promise<void>
       .map((u) => ({
         _id: u._id,
         name: u.name,
+        email: maskStudentEmail(u.email),
         branch: u.branch || inferBranch(u.department),
         department: u.department,
         semester: u.semester,
