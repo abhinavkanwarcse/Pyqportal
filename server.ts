@@ -1,4 +1,7 @@
 import express, { Request, Response, NextFunction } from "express";
+import http from "http";
+import cors from "cors";
+import { Server as SocketIOServer } from "socket.io";
 import path from "path";
 import fs from "fs";
 import { createServer as createViteServer } from "vite";
@@ -9,9 +12,20 @@ import aiRoutes from "./server/routes/aiRoutes.js";
 import adminRoutes from "./server/routes/adminRoutes.js";
 import leaderboardRoutes from "./server/routes/leaderboardRoutes.js";
 import authRoutes from "./server/routes/authRoutes.js";
+import plannerRoutes from "./server/routes/plannerRoutes.js";
+import quizRoutes from "./server/routes/quizRoutes.js";
+import doubtRoutes from "./server/routes/doubtRoutes.js";
+import streakRoutes from "./server/routes/streakRoutes.js";
+import paymentRoutes from "./server/routes/payments.js";
+import dailyQuizRoutes from "./server/routes/dailyQuizRoutes.js";
+import socialCircleRoutes from "./server/routes/socialCircleRoutes.js";
+import socialChatRoutes, { attachSocialSocket } from "./server/routes/socialChatRoutes.js";
+import mentorRoutes from "./server/routes/mentorRoutes.js";
+import brainArenaRoutes from "./server/routes/brainArenaRoutes.js";
 
 async function startServer(): Promise<void> {
   const app = express();
+  app.set('trust proxy', 1);
   const PORT = Number(process.env.PORT) || 3000;
   const isProduction = process.env.NODE_ENV === "production";
 
@@ -31,7 +45,16 @@ async function startServer(): Promise<void> {
     fs.mkdirSync(uploadsDir, { recursive: true });
   }
 
-  // 3. Core middleware
+  // 3. Core middleware & CORS
+  const allowedOrigins = process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.split(",").map((o) => o.trim())
+    : true;
+  app.use(
+    cors({
+      origin: allowedOrigins,
+      credentials: true,
+    })
+  );
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
 
@@ -113,6 +136,16 @@ async function startServer(): Promise<void> {
   app.use("/api/admin", adminRoutes);
   app.use("/api/leaderboard", leaderboardRoutes);
   app.use("/api/auth", authRoutes);
+  app.use("/api/planner", plannerRoutes);
+  app.use("/api/quizzes", quizRoutes);
+  app.use("/api/doubts", doubtRoutes);
+  app.use("/api/streak", streakRoutes);
+  app.use("/api/payments", paymentRoutes);
+  app.use("/api/daily-quiz", dailyQuizRoutes);
+  app.use("/api/circles", socialCircleRoutes);
+  app.use("/api/social", socialChatRoutes);
+  app.use("/api/mentors", mentorRoutes);
+  app.use("/api/arena", brainArenaRoutes);
 
   // 8. Global error handler
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
@@ -149,8 +182,60 @@ async function startServer(): Promise<void> {
     });
   }
 
-  // 10. Start server using Render's assigned port
-  app.listen(PORT, "0.0.0.0", () => {
+  // 10. Create HTTP server + Socket.io for real-time Study Circle chats
+  const httpServer = http.createServer(app);
+  const io = new SocketIOServer(httpServer, {
+    cors: {
+      origin: allowedOrigins,
+      methods: ["GET", "POST", "PATCH", "DELETE"],
+      credentials: true,
+    },
+  });
+
+  const onlineUsers = new Map<string, Set<string>>();
+  attachSocialSocket(io, onlineUsers);
+
+  io.on("connection", (socket) => {
+    const userKey = String(socket.handshake.auth?.userKey || socket.handshake.query?.userKey || "").trim();
+    if (userKey) {
+      if (!onlineUsers.has(userKey)) onlineUsers.set(userKey, new Set());
+      onlineUsers.get(userKey)!.add(socket.id);
+      io.emit("presence:update", { userKey, online: true });
+    }
+
+    socket.on("room:join", (roomName: string) => {
+      if (roomName) socket.join(roomName);
+    });
+
+    socket.on("room:leave", (roomName: string) => {
+      if (roomName) socket.leave(roomName);
+    });
+
+    socket.on("typing:start", ({ roomName, senderName }: { roomName: string; senderName: string }) => {
+      if (roomName) {
+        socket.to(roomName).emit("typing:update", { roomName, senderName, isTyping: true });
+      }
+    });
+
+    socket.on("typing:stop", ({ roomName, senderName }: { roomName: string; senderName: string }) => {
+      if (roomName) {
+        socket.to(roomName).emit("typing:update", { roomName, senderName, isTyping: false });
+      }
+    });
+
+    socket.on("disconnect", () => {
+      if (userKey && onlineUsers.has(userKey)) {
+        const set = onlineUsers.get(userKey)!;
+        set.delete(socket.id);
+        if (set.size === 0) {
+          onlineUsers.delete(userKey);
+          io.emit("presence:update", { userKey, online: false });
+        }
+      }
+    });
+  });
+
+  httpServer.listen(PORT, "0.0.0.0", () => {
     console.log(`Academic Resource & PYQ Portal listening on port ${PORT}`);
   });
 }
