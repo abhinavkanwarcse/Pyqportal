@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   FolderOpen,
@@ -16,10 +16,14 @@ import {
   X,
   SlidersHorizontal,
   Bookmark,
+  HardDriveDownload,
+  QrCode,
 } from 'lucide-react';
-import { ResourceDoc } from '../types.js';
+import { ResourceDoc, UserAccessStatus } from '../types.js';
 import { ResourceCard } from './ResourceCard.js';
+import { ProBooksShelf } from './ProBooksShelf.js';
 import { getBookmarkedResourceIds } from '../services/api.js';
+import { getOfflineResourceIds } from '../services/offlineVault.js';
 
 interface ResourceBrowserProps {
   resources: ResourceDoc[];
@@ -44,6 +48,12 @@ interface ResourceBrowserProps {
   onUpvote: (id: string) => Promise<void>;
   onAskAi: (resource: ResourceDoc) => void;
   onStartQuiz?: (resource: ResourceDoc) => void;
+  onShareQr?: (resource: ResourceDoc) => void;
+  onOpenDoubts?: (resource: ResourceDoc) => void;
+  onOpenQrScanner?: () => void;
+  accessStatus?: UserAccessStatus;
+  onUnlockMilestone?: (resource: ResourceDoc) => void;
+  onOpenProModal?: () => void;
   onOpenUpload: () => void;
 }
 
@@ -64,11 +74,36 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
   onUpvote,
   onAskAi,
   onStartQuiz,
+  onShareQr,
+  onOpenDoubts,
+  onOpenQrScanner,
+  accessStatus,
+  onUnlockMilestone,
+  onOpenProModal,
   onOpenUpload,
 }) => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [savedOnly, setSavedOnly] = useState(false);
+  const [offlineOnly, setOfflineOnly] = useState(false);
+  const [tierFilter, setTierFilter] = useState<'all' | 'free' | 'milestone' | 'pro'>('all');
+  const [showBooksShelf, setShowBooksShelf] = useState(false);
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(() => getBookmarkedResourceIds());
+  const [offlineIds, setOfflineIds] = useState<Set<string>>(new Set());
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setDebouncedSearch(search), 220);
+    return () => window.clearTimeout(id);
+  }, [search]);
+
+  useEffect(() => {
+    const syncOffline = () => {
+      getOfflineResourceIds().then(setOfflineIds);
+    };
+    syncOffline();
+    window.addEventListener('academia-offline-updated', syncOffline);
+    return () => window.removeEventListener('academia-offline-updated', syncOffline);
+  }, []);
 
   const refreshBookmarks = () => {
     setBookmarkedIds(getBookmarkedResourceIds());
@@ -80,6 +115,14 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
 
     if (savedOnly) {
       list = list.filter((r) => bookmarkedIds.has(r._id));
+    }
+
+    if (offlineOnly) {
+      list = list.filter((r) => offlineIds.has(r._id));
+    }
+
+    if (tierFilter !== 'all') {
+      list = list.filter((r) => (r.accessTier || 'free') === tierFilter);
     }
 
     if (branch && branch !== 'all') {
@@ -94,8 +137,8 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
       list = list.filter((r) => String(r.semester) === String(semester));
     }
 
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
+    if (debouncedSearch.trim()) {
+      const q = debouncedSearch.trim().toLowerCase();
       list = list.filter(
         (r) =>
           r.title.toLowerCase().includes(q) ||
@@ -114,7 +157,7 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
     }
 
     return list;
-  }, [resources, search, branch, category, semester, sort, savedOnly, bookmarkedIds]);
+  }, [resources, debouncedSearch, branch, category, semester, sort, savedOnly, offlineOnly, tierFilter, bookmarkedIds, offlineIds]);
 
   const branches = [
     { id: '', label: 'All Branches', icon: Layers },
@@ -142,7 +185,7 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
         {/* Top Row: Branch Pills & View Toggles */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
           {/* Department / Branch Selector Chips */}
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center overflow-x-auto no-scrollbar gap-2 pb-1">
             {branches.map((b) => {
               const Icon = b.icon;
               const isSelected = (branch === '' && b.id === '') || branch === b.id;
@@ -159,7 +202,7 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
                   key={b.id || 'all'}
                   id={`filter-branch-${b.id || 'all'}`}
                   onClick={() => setBranch(b.id)}
-                  className={`relative inline-flex items-center space-x-1 sm:space-x-1.5 px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`relative shrink-0 inline-flex items-center space-x-1 sm:space-x-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer ${
                     isSelected
                       ? 'text-white font-bold'
                       : `${dayTint} dark:bg-[#090D16] dark:border dark:border-[#334155] dark:text-[#CBD5E1] dark:hover:bg-[#131C2E] dark:hover:text-[#F8FAFC] dark:hover:border-[#22D3EE]/50`
@@ -227,10 +270,10 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
           </div>
         </div>
 
-        {/* Secondary Row: Category Tabs & Semester Filter */}
-        <div className="pt-2 border-t border-slate-100 dark:border-[#334155]/80 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 sm:gap-3">
+        {/* Secondary Row: Category Tabs (Own clean row) */}
+        <div className="pt-2.5 border-t border-slate-100 dark:border-[#334155]/80 space-y-2.5">
           {/* Category Tabs */}
-          <div className="flex items-center gap-1.5 flex-wrap">
+          <div className="flex items-center overflow-x-auto no-scrollbar gap-2 pb-1">
             {categories.map((c) => {
               const isSelected = (category === '' && c.id === '') || category === c.id;
               return (
@@ -238,7 +281,7 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
                   key={c.id || 'all'}
                   id={`filter-cat-${c.id || 'all'}`}
                   onClick={() => setCategory(c.id)}
-                  className={`relative px-2.5 py-1 sm:px-3 rounded-full text-[11px] sm:text-xs font-medium transition-colors cursor-pointer ${
+                  className={`relative shrink-0 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-medium transition-colors cursor-pointer ${
                     isSelected
                       ? 'text-white dark:text-[#090D16] font-bold'
                       : 'text-slate-500 dark:text-[#CBD5E1] dark:bg-[#090D16] dark:border dark:border-[#334155] hover:text-slate-800 dark:hover:text-[#F8FAFC] hover:bg-slate-100 dark:hover:bg-[#131C2E] dark:hover:border-[#22D3EE]/50'
@@ -260,7 +303,7 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
             <button
               id="filter-saved-btn"
               onClick={() => setSavedOnly((prev) => !prev)}
-              className={`inline-flex items-center space-x-1 sm:space-x-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold transition border cursor-pointer ${
+              className={`shrink-0 inline-flex items-center space-x-1 sm:space-x-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition border cursor-pointer ${
                 savedOnly
                   ? 'bg-indigo-600 dark:bg-cyan-500/20 text-white dark:text-cyan-300 border-indigo-600 dark:border-cyan-400 shadow-2xs'
                   : 'bg-white dark:bg-[#090D16] text-slate-600 dark:text-[#CBD5E1] border-slate-200 dark:border-[#334155] hover:border-indigo-300 dark:hover:border-cyan-400/50'
@@ -269,11 +312,87 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
               <Bookmark className={`w-3 h-3 ${savedOnly ? 'fill-current' : ''}`} />
               <span>Saved ({bookmarkedIds.size})</span>
             </button>
+
+            {/* Offline Vault Filter Pill */}
+            <button
+              id="filter-offline-vault-btn"
+              onClick={() => setOfflineOnly((prev) => !prev)}
+              className={`shrink-0 inline-flex items-center space-x-1 sm:space-x-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition border cursor-pointer ${
+                offlineOnly
+                  ? 'bg-emerald-600 dark:bg-lime-400/20 text-white dark:text-lime-300 border-emerald-600 dark:border-lime-400 shadow-2xs'
+                  : 'bg-white dark:bg-[#090D16] text-slate-600 dark:text-[#CBD5E1] border-slate-200 dark:border-[#334155] hover:border-emerald-300 dark:hover:border-lime-400/50'
+              }`}
+            >
+              <HardDriveDownload className="w-3 h-3" />
+              <span>Offline Vault ({offlineIds.size})</span>
+            </button>
+
+            {/* Scan QR Button */}
+            {onOpenQrScanner && (
+              <button
+                id="scan-qr-btn"
+                type="button"
+                onClick={onOpenQrScanner}
+                className="shrink-0 inline-flex items-center space-x-1 sm:space-x-1.5 px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold transition border cursor-pointer bg-white dark:bg-[#090D16] text-indigo-600 dark:text-cyan-300 border-indigo-200 dark:border-cyan-400/40 hover:bg-indigo-50 dark:hover:bg-cyan-500/15"
+              >
+                <QrCode className="w-3 h-3" />
+                <span>Scan QR</span>
+              </button>
+            )}
           </div>
+        </div>
+
+        {/* Tertiary Row: Access Tier & Semester Filter */}
+        <div className="pt-2.5 border-t border-slate-100 dark:border-[#334155]/60 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 min-w-0 max-w-full">
+        {/* Tier Filter Pill Row (All, Free, Game Unlocks, Pro Vault) */}
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pb-1 min-w-0 max-w-full">
+          <span className="shrink-0 text-[11px] font-semibold text-slate-400 dark:text-[#94A3B8]">
+            Access Tier:
+          </span>
+          {(
+            [
+              { id: 'all', label: 'All Tiers' },
+              { id: 'free', label: 'Free' },
+              { id: 'milestone', label: 'Game Unlocks' },
+              { id: 'pro', label: 'Pro Vault' },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                setTierFilter(t.id);
+                if (t.id === 'pro') setShowBooksShelf(true);
+              }}
+              className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                tierFilter === t.id
+                  ? t.id === 'pro'
+                    ? 'bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 border-transparent'
+                    : t.id === 'milestone'
+                    ? 'bg-indigo-600 dark:bg-cyan-500 text-white dark:text-slate-950 border-transparent'
+                    : 'bg-slate-900 dark:bg-[#F8FAFC] text-white dark:text-slate-950 border-transparent'
+                  : 'bg-white dark:bg-[#090D16] text-slate-600 dark:text-[#CBD5E1] border-slate-200 dark:border-[#334155]'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setShowBooksShelf((prev) => !prev)}
+            className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+              showBooksShelf
+                ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-400/50'
+                : 'bg-white dark:bg-[#090D16] text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-400/30'
+            }`}
+          >
+            {showBooksShelf ? 'Hide Books & Novels' : 'Books & Novels (6)'}
+          </button>
+        </div>
 
           {/* Semester Chips & Reset */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] font-semibold text-slate-400 dark:text-[#94A3B8] mr-1">Semester:</span>
+          <div className="flex flex-wrap items-center gap-1.5 pb-1 min-w-0 max-w-full">
+            <span className="shrink-0 text-[11px] font-semibold text-slate-400 dark:text-[#94A3B8] mr-1">Semester:</span>
             {semesters.map((sem) => {
               const isSelected = semester === sem;
               return (
@@ -281,7 +400,7 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
                   key={sem}
                   id={`filter-sem-${sem}`}
                   onClick={() => setSemester(semester === sem ? '' : sem)}
-                  className={`relative w-7 h-7 rounded-sm text-[11px] font-mono font-bold transition-colors flex items-center justify-center cursor-pointer ${
+                  className={`relative shrink-0 min-w-[34px] min-h-[34px] sm:w-7 sm:h-7 rounded-lg text-[11px] font-mono font-bold transition-colors flex items-center justify-center cursor-pointer ${
                     isSelected
                       ? 'text-white dark:text-[#22D3EE]'
                       : 'bg-slate-100 dark:bg-[#090D16] dark:border dark:border-[#334155] text-slate-600 dark:text-[#CBD5E1] hover:bg-slate-200 dark:hover:bg-[#131C2E] dark:hover:border-[#22D3EE] dark:hover:text-[#22D3EE]'
@@ -315,6 +434,14 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
             )}
           </div>
         </div>
+
+        {/* Pro Books & Novels Shelf */}
+        {(showBooksShelf || tierFilter === 'pro') && (
+          <ProBooksShelf
+            isProSubscriber={Boolean(accessStatus?.isProSubscriber)}
+            onOpenProModal={onOpenProModal}
+          />
+        )}
       </div>
 
       {/* Active Context / Search Banner if user searched */}
@@ -336,22 +463,32 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
         </div>
       )}
 
-      {/* Clean Grid Layout with Generous Spacing */}
+      {/* Clean Grid Layout with Skeleton Loaders */}
       {loading ? (
-        <div className="py-24 text-center bg-white dark:obsidian-card dark:backdrop-blur-md rounded-3xl border border-slate-200/80 dark:border-[#334155] shadow-xs">
-          <RefreshCw className="w-8 h-8 text-indigo-600 dark:text-[#22D3EE] animate-spin mx-auto mb-3" />
-          <p className="text-xs text-slate-700 dark:text-[#F8FAFC] font-bold">
-            Loading verified academic materials...
-          </p>
-          <p className="text-[11px] text-slate-400 dark:text-[#94A3B8] mt-1">
-            Querying previous year questions, notes, and lab manuals
-          </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="rounded-3xl bg-white dark:bg-[#090D16]/80 border border-slate-200/80 dark:border-[#334155] p-5 space-y-3 animate-pulse"
+            >
+              <div className="flex items-center gap-2">
+                <div className="h-5 w-14 rounded-full bg-slate-200 dark:bg-slate-800" />
+                <div className="h-5 w-16 rounded-full bg-slate-200 dark:bg-slate-800" />
+              </div>
+              <div className="h-4 w-4/5 rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="h-4 w-2/3 rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="pt-4 flex items-center justify-between gap-2">
+                <div className="h-9 w-24 rounded-xl bg-slate-200 dark:bg-slate-800" />
+                <div className="h-9 w-24 rounded-xl bg-slate-200 dark:bg-slate-800" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : filteredResources.length > 0 ? (
         <div
           className={
             viewMode === 'grid'
-              ? 'grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6'
+              ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6'
               : 'space-y-2.5 sm:space-y-3'
           }
         >
@@ -372,7 +509,12 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
                 onUpvote={onUpvote}
                 onAskAi={onAskAi}
                 onStartQuiz={onStartQuiz}
+                onShareQr={onShareQr}
+                onOpenDoubts={onOpenDoubts}
                 onBookmarkChange={refreshBookmarks}
+                accessStatus={accessStatus}
+                onUnlockMilestone={onUnlockMilestone}
+                onOpenProModal={onOpenProModal}
                 viewMode={viewMode}
               />
             </motion.div>

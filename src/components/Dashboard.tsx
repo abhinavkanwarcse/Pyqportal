@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   FileCheck,
@@ -15,9 +15,14 @@ import {
   Cpu,
   BrainCircuit,
   Radio,
+  Target,
+  Megaphone,
+  X,
 } from 'lucide-react';
-import { ResourceDoc, UserDoc } from '../types.js';
+import { QuizAttemptDoc, ResourceDoc, UserDoc, UserAccessStatus } from '../types.js';
+import { getQuizAttempts } from '../services/api.js';
 import { ResourceCard } from './ResourceCard.js';
+import { EducationalSponsorsStrip } from './EducationalSponsorsStrip.js';
 
 interface DashboardProps {
   resources: ResourceDoc[];
@@ -28,6 +33,15 @@ interface DashboardProps {
   ) => void;
   onUpvote: (id: string) => Promise<void>;
   onAskAi: (resource: ResourceDoc) => void;
+  onStartQuiz?: (resource: ResourceDoc) => void;
+  onDrillWeakTopic?: (resource: ResourceDoc, topic: string) => void;
+  onShareQr?: (resource: ResourceDoc) => void;
+  onOpenDoubts?: (resource: ResourceDoc) => void;
+  accessStatus?: UserAccessStatus;
+  onUnlockMilestone?: (resource: ResourceDoc) => void;
+  onOpenProModal?: () => void;
+  onOpenLeaderboard?: () => void;
+  onOpenCircles?: () => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -36,7 +50,79 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onNavigate,
   onUpvote,
   onAskAi,
+  onStartQuiz,
+  onDrillWeakTopic,
+  onShareQr,
+  onOpenDoubts,
+  accessStatus,
+  onUnlockMilestone,
+  onOpenProModal,
+  onOpenLeaderboard,
+  onOpenCircles,
 }) => {
+  const [quizAttempts, setQuizAttempts] = useState<QuizAttemptDoc[]>([]);
+  const [spotlightDismissed, setSpotlightDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('academia_spotlight_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    let mounted = true;
+    getQuizAttempts()
+      .then((attempts) => {
+        if (mounted) setQuizAttempts(attempts);
+      })
+      .catch(() => {
+        if (mounted) setQuizAttempts([]);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const quizSummary = useMemo(() => {
+    if (quizAttempts.length === 0) return null;
+    const totalScore = quizAttempts.reduce((acc, a) => acc + (a.score || 0), 0);
+    const totalQ = quizAttempts.reduce((acc, a) => acc + (a.totalQuestions || 0), 0);
+    const overallAccuracy = totalQ > 0 ? Math.round((totalScore / totalQ) * 100) : 0;
+
+    const topicAgg = new Map<string, { correct: number; total: number; resourceId: string; resourceTitle: string }>();
+    quizAttempts.forEach((attempt) => {
+      (attempt.topicBreakdown || []).forEach((item) => {
+        const existing = topicAgg.get(item.topic) || {
+          correct: 0,
+          total: 0,
+          resourceId: attempt.resourceId,
+          resourceTitle: attempt.resourceTitle,
+        };
+        existing.correct += item.correct || 0;
+        existing.total += item.total || 0;
+        topicAgg.set(item.topic, existing);
+      });
+    });
+
+    const topics = Array.from(topicAgg.entries())
+      .map(([topic, stats]) => ({
+        topic,
+        correct: stats.correct,
+        total: stats.total,
+        accuracy: stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0,
+        resourceId: stats.resourceId,
+      }))
+      .sort((a, b) => a.accuracy - b.accuracy)
+      .slice(0, 5);
+
+    const weakest = topics.find((t) => t.accuracy < 70) || topics[0] || null;
+    return {
+      attemptCount: quizAttempts.length,
+      overallAccuracy,
+      topics,
+      weakest,
+    };
+  }, [quizAttempts]);
   // Compute key academic metrics
   const pyqCount = resources.filter((r) => r.category === 'PYQ').length;
   const notesCount = resources.filter((r) => r.category === 'Lecture Notes').length;
@@ -106,7 +192,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       </div>
 
       {/* 2. Key Academic Bento KPI Grid (4 Colored Top Accent Strips + Tinted Icon Badges) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Total PYQs (Indigo) */}
         <div className="bg-white/95 dark:bg-slate-950/80 backdrop-blur-md rounded-xl sm:rounded-2xl p-3 sm:p-5 border border-sky-100 border-t-4 border-t-[#4F46E5] dark:border-white/10 dark:border-t-4 dark:border-t-[#4F46E5] shadow-sm dark:shadow-lg flex items-center space-x-2.5 sm:space-x-4">
           <div className="w-9 h-9 sm:w-12 sm:h-12 rounded-lg sm:rounded-xl bg-indigo-50 dark:bg-[#4F46E5]/20 text-[#4F46E5] dark:text-[#818CF8] flex items-center justify-center shrink-0 border border-indigo-100 dark:border-[#4F46E5]/30">
@@ -358,6 +444,93 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </button>
       </div>
 
+      {/* 4b. AI Quiz Performance & Weak-Topic Breakdown */}
+      <div className="bg-white/95 dark:bg-slate-950/80 dark:backdrop-blur-md rounded-2xl p-5 sm:p-6 border border-slate-200/80 dark:border-white/10 shadow-sm space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-cyan-500/15 text-indigo-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
+              <Target className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-[#F8FAFC]">
+                AI Quiz Performance &amp; Weak-Topic Breakdown
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-[#CBD5E1]">
+                {quizSummary
+                  ? `${quizSummary.attemptCount} quiz attempt${quizSummary.attemptCount > 1 ? 's' : ''} • ${quizSummary.overallAccuracy}% overall accuracy`
+                  : 'Complete a 5-Min AI Quiz on any paper to track weak topics and drill them with Gemini.'}
+              </p>
+            </div>
+          </div>
+          {quizSummary?.weakest && onDrillWeakTopic && (
+            <button
+              type="button"
+              onClick={() => {
+                const targetRes =
+                  resources.find((r) => r._id === quizSummary.weakest?.resourceId) || resources[0];
+                if (targetRes && quizSummary.weakest) {
+                  onDrillWeakTopic(targetRes, quizSummary.weakest.topic);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 dark:from-cyan-500 dark:to-lime-400 text-white dark:text-slate-950 text-xs font-bold shadow-xs hover:opacity-95 transition self-start sm:self-auto cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Drill Weak Topic with Gemini</span>
+            </button>
+          )}
+        </div>
+
+        {quizSummary && quizSummary.topics.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+            {quizSummary.topics.map((item) => {
+              const isWeak = item.accuracy < 70;
+              return (
+                <div
+                  key={item.topic}
+                  className="p-3 rounded-xl bg-slate-50/90 dark:bg-slate-900/70 border border-slate-200/70 dark:border-white/10 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                      {item.topic}
+                    </span>
+                    <span
+                      className={`font-bold shrink-0 ${
+                        isWeak
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-emerald-600 dark:text-lime-400'
+                      }`}
+                    >
+                      {item.correct}/{item.total} ({item.accuracy}%)
+                    </span>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        isWeak
+                          ? 'bg-gradient-to-r from-rose-500 to-amber-500'
+                          : 'bg-gradient-to-r from-emerald-500 to-lime-400'
+                      }`}
+                      style={{ width: `${Math.max(item.accuracy, 6)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-slate-200 dark:border-white/15 p-4 text-xs text-slate-500 dark:text-slate-400">
+            <span>No AI quiz attempts recorded yet.</span>
+            <button
+              type="button"
+              onClick={() => onNavigate('browse', { category: 'PYQ' })}
+              className="font-semibold text-indigo-600 dark:text-cyan-400 hover:underline cursor-pointer shrink-0"
+            >
+              Browse PYQs →
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* 5. Trending & Most Upvoted PYQs */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
@@ -377,13 +550,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         {trendingResources.length > 0 ? (
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
             {trendingResources.map((res) => (
               <ResourceCard
                 key={res._id}
                 resource={res}
                 onUpvote={onUpvote}
                 onAskAi={onAskAi}
+                onStartQuiz={onStartQuiz}
+                onShareQr={onShareQr}
+                onOpenDoubts={onOpenDoubts}
+                accessStatus={accessStatus}
+                onUnlockMilestone={onUnlockMilestone}
+                onOpenProModal={onOpenProModal}
               />
             ))}
           </div>
@@ -429,13 +608,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         {recentResources.length > 0 ? (
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
             {recentResources.map((res) => (
               <ResourceCard
                 key={res._id}
                 resource={res}
                 onUpvote={onUpvote}
                 onAskAi={onAskAi}
+                onStartQuiz={onStartQuiz}
+                onShareQr={onShareQr}
+                onOpenDoubts={onOpenDoubts}
+                accessStatus={accessStatus}
+                onUnlockMilestone={onUnlockMilestone}
+                onOpenProModal={onOpenProModal}
               />
             ))}
           </div>
@@ -459,6 +644,24 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         )}
       </div>
+
+      {/* 7. In-App Banner Ads & Spotlight: Pro Subscription, Play Brain Games & Leaderboard */}
+      <EducationalSponsorsStrip
+        isProSubscriber={Boolean(accessStatus?.isProSubscriber)}
+        onOpenProModal={onOpenProModal}
+        onBrowsePyqs={() => onNavigate('browse')}
+        onOpenCircles={onOpenCircles}
+        onOpenScanner={() => onNavigate('upload')}
+        onPlayGames={() => {
+          const lockedMilestone = resources.find((r) => r.accessTier === 'milestone');
+          if (lockedMilestone && onUnlockMilestone) {
+            onUnlockMilestone(lockedMilestone);
+          } else {
+            onNavigate('browse');
+          }
+        }}
+        onOpenLeaderboard={onOpenLeaderboard}
+      />
     </div>
   );
 };

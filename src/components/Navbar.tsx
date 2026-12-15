@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   Menu,
@@ -13,9 +13,22 @@ import {
   Shield,
   Sun,
   Moon,
+  CalendarCheck,
+  Flame,
+  Bell,
+  FileText,
+  MessagesSquare,
+  Clock,
+  QrCode,
+  Crown,
+  User,
+  Users,
+  GraduationCap,
 } from 'lucide-react';
+import { getStreakAndNotifications } from '../services/api.js';
+import { NotificationItem } from '../types.js';
 
-export type NavSection = 'dashboard' | 'browse' | 'upload' | 'ai-helper' | 'leaderboard' | 'docs' | 'admin';
+export type NavSection = 'dashboard' | 'browse' | 'planner' | 'circles' | 'mentors' | 'upload' | 'ai-helper' | 'leaderboard' | 'profile' | 'docs' | 'admin';
 
 interface NavbarProps {
   onOpenSidebar: () => void;
@@ -30,6 +43,9 @@ interface NavbarProps {
   onToggleTheme?: () => void;
   onOpenRoleSwitcher?: () => void;
   onOpenUploadModal?: () => void;
+  onOpenQrScanner?: () => void;
+  isProSubscriber?: boolean;
+  onOpenProModal?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -45,13 +61,78 @@ export const Navbar: React.FC<NavbarProps> = ({
   onToggleTheme,
   onOpenRoleSwitcher,
   onOpenUploadModal,
+  onOpenQrScanner,
+  isProSubscriber = false,
+  onOpenProModal,
 }) => {
   const shouldReduceMotion = useReducedMotion();
   const isExamMode = themeMode === 'exam';
+  const [streakDays, setStreakDays] = useState<number>(0);
+  const [activeToday, setActiveToday] = useState<boolean>(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [bellOpen, setBellOpen] = useState<boolean>(false);
+  const [unreadCount, setUnreadCount] = useState<number>(0);
+  const bellRef = useRef<HTMLDivElement | null>(null);
+
+  const loadStreakAndNotifs = () => {
+    getStreakAndNotifications(branch || 'CSE', semester || '3')
+      .then((data) => {
+        setStreakDays(data.streakDays || 0);
+        setActiveToday(Boolean(data.activeToday));
+        setNotifications(data.notifications || []);
+        try {
+          const seenRaw = localStorage.getItem('academia_seen_notifs');
+          const seenSet = new Set<string>(seenRaw ? JSON.parse(seenRaw) : []);
+          const unseen = (data.notifications || []).filter((n) => !seenSet.has(n.id)).length;
+          setUnreadCount(unseen);
+        } catch {
+          setUnreadCount((data.notifications || []).length);
+        }
+      })
+      .catch(() => {
+        // ignore transient network failure
+      });
+  };
+
+  useEffect(() => {
+    loadStreakAndNotifs();
+    const onStreakEvent = () => loadStreakAndNotifs();
+    window.addEventListener('academia-streak-updated', onStreakEvent);
+    return () => window.removeEventListener('academia-streak-updated', onStreakEvent);
+  }, [branch, semester]);
+
+  useEffect(() => {
+    const onOutsideClick = (e: MouseEvent) => {
+      if (bellRef.current && !bellRef.current.contains(e.target as Node)) {
+        setBellOpen(false);
+      }
+    };
+    if (bellOpen) document.addEventListener('mousedown', onOutsideClick);
+    return () => document.removeEventListener('mousedown', onOutsideClick);
+  }, [bellOpen]);
+
+  const handleToggleBell = () => {
+    const next = !bellOpen;
+    setBellOpen(next);
+    if (next && notifications.length > 0) {
+      try {
+        localStorage.setItem(
+          'academia_seen_notifs',
+          JSON.stringify(notifications.map((n) => n.id))
+        );
+      } catch {
+        // ignore
+      }
+      setUnreadCount(0);
+    }
+  };
 
   const navTabs: { id: NavSection; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'browse', label: 'Browse', icon: Compass },
     { id: 'dashboard', label: 'Overview', icon: LayoutGrid },
+    { id: 'planner', label: 'Planner', icon: CalendarCheck },
+    { id: 'circles', label: 'Circles', icon: Users },
+    { id: 'mentors', label: 'Mentors', icon: GraduationCap },
     { id: 'ai-helper', label: 'AI Study', icon: Sparkles },
     { id: 'leaderboard', label: 'Ranks', icon: Trophy },
     ...(userRole === 'admin' ? [{ id: 'admin' as NavSection, label: 'Admin', icon: Shield }] : []),
@@ -77,14 +158,14 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-14 sm:h-16 gap-2 sm:gap-3">
+      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-14 sm:h-16 gap-1 sm:gap-3 min-w-0">
           {/* Left: Sidebar Hamburger Toggle & Brand Logo */}
-          <div className="flex items-center shrink-0 min-w-0">
+          <div className="flex items-center shrink-0">
             <button
               id="sidebar-toggle-btn"
               onClick={onOpenSidebar}
-              className={`p-1.5 sm:p-2 rounded-xl transition border mr-2 sm:mr-3 cursor-pointer ${
+              className={`min-h-[38px] min-w-[38px] flex items-center justify-center p-1.5 sm:p-2 rounded-xl transition border mr-1.5 sm:mr-3 cursor-pointer shrink-0 ${
                 isExamMode
                   ? 'bg-[#111827]/80 border-[#334155] text-[#CBD5E1] hover:text-[#22D3EE] hover:border-[#22D3EE]/50'
                   : 'text-[#14171f] hover:bg-[#ecfccb]/50 border-[rgba(20,30,10,0.08)]'
@@ -97,10 +178,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             <div
               onClick={() => setActiveSection('browse')}
-              className="flex items-center space-x-2 sm:space-x-2.5 cursor-pointer select-none min-w-0"
+              className="flex items-center space-x-1.5 sm:space-x-2.5 cursor-pointer select-none"
             >
               <div
-                className={`w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center text-white shrink-0 ${
+                className={`w-7 h-7 sm:w-9 sm:h-9 flex items-center justify-center text-white shrink-0 ${
                   isExamMode
                     ? 'rounded-xl bg-gradient-to-br from-[#4F46E5] to-[#2563EB] shadow-lg shadow-[#2563EB]/30'
                     : 'rounded-full shadow-sm'
@@ -111,11 +192,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                     : undefined
                 }
               >
-                <BookOpen className="w-4 h-4" />
+                <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </div>
-              <div className="flex items-center space-x-2 min-w-0">
+              <div className="flex items-center space-x-2">
                 <span
-                  className={`font-bold text-sm sm:text-lg tracking-tight truncate ${
+                  className={`font-bold text-[13px] sm:text-lg tracking-tight whitespace-nowrap ${
                     isExamMode ? 'text-[#F8FAFC]' : 'text-[#14171f]'
                   }`}
                   style={{ fontFamily: '"Red Hat Text", sans-serif' }}
@@ -124,7 +205,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </span>
                 {branch && branch !== 'all' && (
                   <span
-                    className={`hidden sm:inline-flex px-2 py-0.5 text-[10px] font-bold rounded-full border ${
+                    className={`hidden xl:inline-flex px-2 py-0.5 text-[10px] font-bold rounded-full border ${
                       isExamMode
                         ? 'bg-[#2563EB]/20 text-[#22D3EE] border-[#22D3EE]/40'
                         : 'bg-[#ecfccb] text-[#3f6212] border-[#65a30d]/35'
@@ -156,7 +237,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveSection(tab.id)}
-                  className={`relative px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  className={`relative px-2 xl:px-2.5 py-1.5 rounded-full text-[11px] xl:text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
                     isActive
                       ? 'text-white'
                       : isExamMode
@@ -193,8 +274,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             })}
           </nav>
 
-          {/* Center: Quick Search Bar (Tablet & Desktop) */}
-          <div className="hidden md:block flex-1 max-w-sm lg:max-w-xs xl:max-w-sm mx-2">
+          {/* Center: Quick Search Bar (Desktop) */}
+          <div className="hidden md:block flex-1 min-w-[150px] max-w-[260px] xl:max-w-xs mx-1">
             <div className="relative w-full">
               <Search
                 className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
@@ -234,8 +315,176 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           </div>
 
-          {/* Right: Theme Toggle, Quick Upload & Role/Pass Pill */}
-          <div className="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
+          {/* Right: Daily Streak, Notification Bell, Theme Toggle, Quick Upload & Role/Pass Pill */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            {/* Daily Study Streak Flame Badge */}
+            <div
+              title={
+                activeToday
+                  ? `Daily Study Streak: ${streakDays} day(s) • +5 pts/day claimed today!`
+                  : 'Daily Study Streak • Complete a quiz, syllabus unit, or doubt reply to earn +5 pts/day'
+              }
+              className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold border transition select-none ${
+                activeToday
+                  ? isExamMode
+                    ? 'bg-amber-500/15 border-amber-400/40 text-amber-300'
+                    : 'bg-amber-50 border-amber-200 text-amber-700'
+                  : isExamMode
+                  ? 'bg-[#090D16] border-[#334155] text-[#94A3B8]'
+                  : 'bg-[#fbfaf5] border-[rgba(20,30,10,0.08)] text-[#5b6170]'
+              }`}
+            >
+              <Flame
+                className={`w-3.5 h-3.5 ${
+                  activeToday
+                    ? 'text-orange-500 fill-orange-500'
+                    : isExamMode
+                    ? 'text-[#94A3B8]'
+                    : 'text-[#5b6170]'
+                }`}
+              />
+              <span className="font-mono tabular-nums">{streakDays}d</span>
+            </div>
+
+            {/* In-App Notification Bell Dropdown */}
+            <div className="relative" ref={bellRef}>
+              <button
+                type="button"
+                onClick={handleToggleBell}
+                aria-label="Open notifications"
+                title="Notifications & Exam Alerts"
+                className={`relative p-1.5 sm:p-2 rounded-full border transition cursor-pointer ${
+                  isExamMode
+                    ? 'bg-[#090D16] border-[#334155] text-[#CBD5E1] hover:text-[#22D3EE]'
+                    : 'bg-[#fbfaf5] border-[rgba(20,30,10,0.08)] text-[#5b6170] hover:text-[#14171f] hover:bg-white'
+                }`}
+              >
+                <Bell className="w-4 h-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center shadow-xs">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {bellOpen && (
+                <div
+                  className={`absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl border shadow-2xl overflow-hidden z-50 ${
+                    isExamMode
+                      ? 'bg-[#090D16]/95 border-[#334155] text-[#F8FAFC] backdrop-blur-xl'
+                      : 'bg-white/95 border-slate-200 text-slate-900 backdrop-blur-xl'
+                  }`}
+                >
+                  <div
+                    className={`px-4 py-3 border-b flex items-center justify-between ${
+                      isExamMode ? 'border-white/10' : 'border-slate-100'
+                    }`}
+                  >
+                    <span className="text-xs font-extrabold uppercase tracking-wider">
+                      Campus &amp; Study Updates
+                    </span>
+                    <span
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                        activeToday
+                          ? isExamMode
+                            ? 'bg-lime-400/15 text-lime-300'
+                            : 'bg-emerald-50 text-emerald-700'
+                          : isExamMode
+                          ? 'bg-white/10 text-slate-300'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {activeToday ? 'Streak Active (+5 pts)' : '+5 pts/day available'}
+                    </span>
+                  </div>
+
+                  <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-white/5">
+                    {notifications.length === 0 ? (
+                      <div className="p-5 text-center text-xs text-slate-500 dark:text-slate-400">
+                        All caught up! New PYQs, doubt replies, and exam alerts will appear here.
+                      </div>
+                    ) : (
+                      notifications.map((n) => (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => {
+                            if (n.actionSection) setActiveSection(n.actionSection);
+                            setBellOpen(false);
+                          }}
+                          className={`w-full text-left px-4 py-3 flex items-start gap-2.5 transition cursor-pointer ${
+                            isExamMode ? 'hover:bg-white/5' : 'hover:bg-slate-50'
+                          }`}
+                        >
+                          <div
+                            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                              n.type === 'exam'
+                                ? 'bg-amber-500/15 text-amber-500'
+                                : n.type === 'doubt'
+                                ? 'bg-emerald-500/15 text-emerald-500'
+                                : 'bg-indigo-500/15 text-indigo-500'
+                            }`}
+                          >
+                            {n.type === 'exam' ? (
+                              <Clock className="w-3.5 h-3.5" />
+                            ) : n.type === 'doubt' ? (
+                              <MessagesSquare className="w-3.5 h-3.5" />
+                            ) : (
+                              <FileText className="w-3.5 h-3.5" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <p className="text-xs font-bold truncate">{n.title}</p>
+                            <p
+                              className={`text-[11px] line-clamp-2 ${
+                                isExamMode ? 'text-slate-400' : 'text-slate-500'
+                              }`}
+                            >
+                              {n.detail}
+                            </p>
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {onOpenProModal && (
+              <button
+                id="navbar-pro-pill"
+                type="button"
+                onClick={onOpenProModal}
+                className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold border transition cursor-pointer ${
+                  isProSubscriber
+                    ? 'bg-amber-400/20 text-amber-600 dark:text-amber-300 border-amber-400/50'
+                    : 'bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 border-transparent shadow-xs hover:brightness-105'
+                }`}
+                title="AcademiaPYQ Pro Pass"
+              >
+                <Crown className="w-3 h-3" />
+                <span className="hidden 2xl:inline">{isProSubscriber ? 'Pro Active' : 'Upgrade to Pro'}</span>
+                <span className="2xl:hidden">{isProSubscriber ? 'Pro' : 'Pro'}</span>
+              </button>
+            )}
+
+            {onOpenQrScanner && (
+              <button
+                type="button"
+                onClick={onOpenQrScanner}
+                aria-label="Scan Shared PYQ QR"
+                title="Scan Shared PYQ QR"
+                className={`hidden sm:inline-flex md:hidden p-1.5 sm:p-2 rounded-full border transition cursor-pointer ${
+                  isExamMode
+                    ? 'bg-[#090D16] border-[#334155] text-[#CBD5E1] hover:text-[#22D3EE]'
+                    : 'bg-[#fbfaf5] border-[rgba(20,30,10,0.08)] text-[#5b6170] hover:text-[#14171f] hover:bg-white'
+                }`}
+              >
+                <QrCode className="w-4 h-4" />
+              </button>
+            )}
+
             {onToggleTheme && (
               <button
                 type="button"
@@ -279,7 +528,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               id="navbar-quick-upload-btn"
               onClick={() => (onOpenUploadModal ? onOpenUploadModal() : setActiveSection('upload'))}
-              className={`inline-flex items-center space-x-1.5 p-1.5 sm:px-3.5 sm:py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+              className={`hidden sm:inline-flex items-center space-x-1 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
                 isExamMode
                   ? 'bg-[#84CC16] text-[#0F172A] shadow-sm hover:opacity-90'
                   : 'text-white shadow-[0_4px_14px_-4px_rgba(101,163,13,0.45)] hover:brightness-105'
@@ -296,33 +545,22 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
 
             <button
-              id="navbar-role-pill"
-              onClick={onOpenRoleSwitcher}
-              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-semibold border transition cursor-pointer ${
-                userRole === 'admin'
-                  ? isExamMode
-                    ? 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/50 hover:bg-[#F59E0B]/25'
-                    : 'bg-[#fae8ff] text-[#86198f] border-[#c026d3]/30 hover:bg-[#f5d0fe]/60'
+              id="navbar-profile-btn"
+              type="button"
+              onClick={() => setActiveSection('profile')}
+              aria-label="Open Student Profile"
+              title="Student Profile & Settings"
+              className={`p-1.5 sm:p-2 rounded-full border transition cursor-pointer ${
+                activeSection === 'profile'
+                  ? 'bg-indigo-600 text-white border-indigo-600'
                   : isExamMode
-                  ? 'bg-[#090D16] text-[#F8FAFC] border-[#10B981]/50 hover:border-[#22D3EE]/50'
-                  : 'bg-white text-[#14171f] border-[rgba(20,30,10,0.08)] hover:bg-[#ecfccb]/40'
+                  ? 'bg-[#090D16] border-[#334155] text-[#CBD5E1] hover:text-[#22D3EE]'
+                  : 'bg-[#fbfaf5] border-[rgba(20,30,10,0.08)] text-[#5b6170] hover:text-[#14171f] hover:bg-white'
               }`}
-              title="Click to switch role between Student and Admin"
             >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  userRole === 'admin'
-                    ? isExamMode
-                      ? 'bg-[#F59E0B]'
-                      : 'bg-[#c026d3]'
-                    : isExamMode
-                    ? 'bg-[#10B981]'
-                    : 'bg-[#059669]'
-                }`}
-              />
-              <span className="sm:hidden">{userRole === 'admin' ? 'Admin' : 'Student'}</span>
-              <span className="hidden sm:inline">{userRole === 'admin' ? 'Admin 🔒' : 'Student Pass'}</span>
+              <User className="w-4 h-4" />
             </button>
+
           </div>
         </div>
 

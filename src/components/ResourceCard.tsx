@@ -10,8 +10,22 @@ import {
   Bookmark,
   Download,
   Zap,
+  QrCode,
+  MessagesSquare,
+  HardDriveDownload,
+  Check,
+  Crown,
+  Gamepad2,
+  Lock,
+  Unlock,
 } from 'lucide-react';
-import { ResourceDoc, UserDoc } from '../types.js';
+import {
+  getOfflineResourceIds,
+  openOfflineResource,
+  removeResourceOffline,
+  saveResourceOffline,
+} from '../services/offlineVault.js';
+import { ResourceDoc, UserDoc, UserAccessStatus } from '../types.js';
 import {
   getResourceFileUrl,
   hasUserUpvotedResource,
@@ -24,7 +38,12 @@ interface ResourceCardProps {
   onUpvote: (id: string) => Promise<void>;
   onAskAi?: (resource: ResourceDoc) => void;
   onStartQuiz?: (resource: ResourceDoc) => void;
+  onShareQr?: (resource: ResourceDoc) => void;
+  onOpenDoubts?: (resource: ResourceDoc) => void;
   onBookmarkChange?: () => void;
+  accessStatus?: UserAccessStatus;
+  onUnlockMilestone?: (resource: ResourceDoc) => void;
+  onOpenProModal?: () => void;
   viewMode?: 'grid' | 'list';
 }
 
@@ -33,7 +52,12 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
   onUpvote,
   onAskAi,
   onStartQuiz,
+  onShareQr,
+  onOpenDoubts,
   onBookmarkChange,
+  accessStatus,
+  onUnlockMilestone,
+  onOpenProModal,
   viewMode = 'grid',
 }) => {
   const [upvoting, setUpvoting] = useState(false);
@@ -42,6 +66,8 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
     hasUserUpvotedResource(resource._id, resource.upvotedBy)
   );
   const [bookmarked, setBookmarked] = useState(() => isResourceBookmarked(resource._id));
+  const [isOfflineSaved, setIsOfflineSaved] = useState(false);
+  const [savingOffline, setSavingOffline] = useState(false);
   const [spotlight, setSpotlight] = useState({ x: 0, y: 0, active: false });
   const shouldReduceMotion = useReducedMotion();
 
@@ -51,7 +77,31 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
       setHasUpvoted(true);
     }
     setBookmarked(isResourceBookmarked(resource._id));
+    getOfflineResourceIds().then((ids) => setIsOfflineSaved(ids.has(resource._id)));
   }, [resource._id, resource.upvotes, resource.upvotedBy]);
+
+  const handleToggleOffline = async () => {
+    if (savingOffline) return;
+    setSavingOffline(true);
+    try {
+      if (isOfflineSaved) {
+        await removeResourceOffline(resource._id);
+        setIsOfflineSaved(false);
+      } else {
+        await saveResourceOffline(resource, viewUrl);
+        setIsOfflineSaved(true);
+      }
+    } finally {
+      setSavingOffline(false);
+    }
+  };
+
+  const handleOpenClick = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!navigator.onLine && isOfflineSaved) {
+      e.preventDefault();
+      await openOfflineResource(resource._id);
+    }
+  };
 
   const handleCardMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (shouldReduceMotion) return;
@@ -69,6 +119,56 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
 
   const viewUrl = getResourceFileUrl(resource, 'view');
   const downloadUrl = getResourceFileUrl(resource, 'download');
+  const accessTier = resource.accessTier || 'free';
+  const isTierUnlocked =
+    accessTier === 'free' ||
+    (accessTier === 'milestone' &&
+      Boolean(accessStatus?.unlockedResourceIds?.includes(resource._id))) ||
+    (accessTier === 'pro' && Boolean(accessStatus?.isProSubscriber));
+
+  const renderTierBadge = () => {
+    if (accessTier === 'pro') {
+      return isTierUnlocked ? (
+        <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-extrabold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-400/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-400/40">
+          <Unlock className="w-2.5 h-2.5" />
+          <span>PRO UNLOCKED</span>
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-extrabold px-1.5 sm:px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 shadow-2xs">
+          <Crown className="w-2.5 h-2.5" />
+          <span>PRO</span>
+        </span>
+      );
+    }
+    if (accessTier === 'milestone') {
+      return isTierUnlocked ? (
+        <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-extrabold px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-50 dark:bg-cyan-500/20 text-cyan-800 dark:text-cyan-300 border border-cyan-300 dark:border-cyan-400/40">
+          <Unlock className="w-2.5 h-2.5" />
+          <span>UNLOCKED</span>
+        </span>
+      ) : (
+        <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-extrabold px-1.5 sm:px-2 py-0.5 rounded-full bg-indigo-600/10 dark:bg-cyan-500/20 text-indigo-700 dark:text-cyan-300 border border-indigo-300 dark:border-cyan-400/40">
+          <Gamepad2 className="w-2.5 h-2.5" />
+          <span>PLAY TO UNLOCK</span>
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center text-[9px] sm:text-[10px] font-extrabold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-400/30">
+        FREE
+      </span>
+    );
+  };
+
+  const handleLockedClick = (e: React.MouseEvent) => {
+    if (isTierUnlocked) return;
+    e.preventDefault();
+    if (accessTier === 'milestone') {
+      onUnlockMilestone?.(resource);
+    } else if (accessTier === 'pro') {
+      onOpenProModal?.();
+    }
+  };
 
   const handleUpvoteClick = async () => {
     if (upvoting || hasUpvoted) return;
@@ -189,6 +289,7 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
                 {resource.year}
               </span>
             )}
+            {renderTierBadge()}
             {resource.subjectCode && (
               <span className="text-[11px] font-mono font-bold text-slate-700 dark:text-[#22D3EE] bg-slate-100 dark:bg-[#090D16] px-2 py-0.5 rounded-md border border-slate-200 dark:border-[#334155]">
                 {resource.subjectCode}
@@ -249,18 +350,35 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
             </button>
           )}
 
-          <a
-            id={`view-resource-${resource._id}`}
-            href={viewUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 dark:bg-gradient-to-r dark:from-[#4F46E5] dark:to-[#2563EB] hover:bg-indigo-700 dark:hover:opacity-95 transition shadow-xs dark:shadow-md"
-            title="Open and read document in browser"
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>Open</span>
-            <ExternalLink className="w-3 h-3 ml-0.5 opacity-80" />
-          </a>
+          {!isTierUnlocked ? (
+            <button
+              id={`view-resource-${resource._id}`}
+              type="button"
+              onClick={handleLockedClick}
+              className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-xs cursor-pointer ${
+                accessTier === 'pro'
+                  ? 'bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 hover:brightness-105'
+                  : 'bg-indigo-600 dark:bg-cyan-500 text-white dark:text-slate-950 hover:opacity-95'
+              }`}
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>{accessTier === 'pro' ? 'Unlock Pro' : 'Play Game'}</span>
+            </button>
+          ) : (
+            <a
+              id={`view-resource-${resource._id}`}
+              href={viewUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleOpenClick}
+              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-indigo-600 dark:bg-gradient-to-r dark:from-[#4F46E5] dark:to-[#2563EB] hover:bg-indigo-700 dark:hover:opacity-95 transition shadow-xs dark:shadow-md"
+              title="Open and read document in browser"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Open</span>
+              <ExternalLink className="w-3 h-3 ml-0.5 opacity-80" />
+            </a>
+          )}
 
           <a
             id={`download-resource-${resource._id}`}
@@ -271,6 +389,45 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
           >
             <Download className="w-3.5 h-3.5" />
           </a>
+
+          {onOpenDoubts && (
+            <button
+              type="button"
+              onClick={() => onOpenDoubts(resource)}
+              className="flex items-center space-x-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-[#22D3EE] bg-slate-50 dark:bg-[#090D16] hover:bg-indigo-50 hover:text-indigo-700 transition border border-slate-200 dark:border-[#334155] cursor-pointer"
+              title="Open Doubts & Peer Solutions"
+            >
+              <MessagesSquare className="w-3.5 h-3.5 text-indigo-600 dark:text-[#22D3EE]" />
+              <span className="hidden sm:inline">Doubts</span>
+            </button>
+          )}
+
+          {onShareQr && (
+            <button
+              type="button"
+              onClick={() => onShareQr(resource)}
+              className="p-1.5 text-slate-500 dark:text-[#CBD5E1] hover:text-indigo-600 dark:hover:text-[#22D3EE] hover:bg-indigo-50 dark:hover:bg-[#111827] rounded-lg transition border border-slate-200 dark:border-[#334155] dark:bg-[#090D16] cursor-pointer"
+              title="Share via QR Code"
+              aria-label="Share via QR Code"
+            >
+              <QrCode className="w-3.5 h-3.5" />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleToggleOffline}
+            disabled={savingOffline}
+            title={isOfflineSaved ? 'Saved in Offline Vault (Click to remove)' : 'Save to Offline Vault'}
+            aria-label={isOfflineSaved ? 'Saved Offline' : 'Save Offline'}
+            className={`p-1.5 rounded-lg transition border dark:bg-[#090D16] cursor-pointer ${
+              isOfflineSaved
+                ? 'text-emerald-600 dark:text-lime-400 bg-emerald-50 border-emerald-200 dark:border-lime-400/50'
+                : 'text-slate-500 dark:text-[#94A3B8] hover:text-emerald-600 dark:hover:text-lime-300 hover:bg-emerald-50 dark:hover:bg-[#111827] border-slate-200 dark:border-[#334155]'
+            }`}
+          >
+            {isOfflineSaved ? <Check className="w-3.5 h-3.5" /> : <HardDriveDownload className="w-3.5 h-3.5" />}
+          </button>
 
           <button
             onClick={handleToggleBookmark}
@@ -368,6 +525,7 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
             <span className="text-[9px] sm:text-[11px] font-semibold text-slate-600 dark:text-[#CBD5E1] bg-slate-100 dark:bg-[#111827] dark:border dark:border-[#334155] px-1.5 sm:px-2.5 py-0.5 rounded-full">
               S{resource.semester}
             </span>
+            {renderTierBadge()}
           </div>
         </div>
 
@@ -414,18 +572,35 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
         <div className="flex items-center justify-between gap-1 sm:gap-2">
           {/* View & Download Links */}
           <div className="flex items-center gap-1 sm:gap-1.5 flex-1 min-w-0">
-            <a
-              id={`view-resource-${resource._id}`}
-              href={viewUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 min-w-0 inline-flex items-center justify-center space-x-1 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 dark:bg-gradient-to-r dark:from-[#4F46E5] dark:to-[#2563EB] dark:hover:opacity-95 transition shadow-xs dark:shadow-md"
-              title="Open and read document in browser"
-            >
-              <FileText className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-              <span>Open</span>
-              <ExternalLink className="hidden sm:inline w-3 h-3 ml-0.5 opacity-70" />
-            </a>
+            {!isTierUnlocked ? (
+              <button
+                id={`view-resource-${resource._id}`}
+                type="button"
+                onClick={handleLockedClick}
+                className={`flex-1 min-w-0 inline-flex items-center justify-center space-x-1 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-bold transition shadow-xs cursor-pointer ${
+                  accessTier === 'pro'
+                    ? 'bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 hover:brightness-105'
+                    : 'bg-indigo-600 dark:bg-cyan-500 text-white dark:text-slate-950 hover:opacity-95'
+                }`}
+              >
+                <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span>{accessTier === 'pro' ? 'Unlock Pro' : 'Play Game'}</span>
+              </button>
+            ) : (
+              <a
+                id={`view-resource-${resource._id}`}
+                href={viewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleOpenClick}
+                className="flex-1 min-w-0 inline-flex items-center justify-center space-x-1 px-1.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-[10px] sm:text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 dark:bg-gradient-to-r dark:from-[#4F46E5] dark:to-[#2563EB] dark:hover:opacity-95 transition shadow-xs dark:shadow-md"
+                title="Open and read document in browser"
+              >
+                <FileText className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                <span>Open</span>
+                <ExternalLink className="hidden sm:inline w-3 h-3 ml-0.5 opacity-70" />
+              </a>
+            )}
 
             <a
               id={`download-resource-${resource._id}`}
@@ -439,6 +614,39 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
           </div>
 
           <div className="flex items-center space-x-1 sm:space-x-1.5 shrink-0">
+            {/* Save Offline Vault Button */}
+            <button
+              type="button"
+              onClick={handleToggleOffline}
+              disabled={savingOffline}
+              title={isOfflineSaved ? 'Saved in Offline Vault (Click to remove)' : 'Save to Offline Vault'}
+              aria-label={isOfflineSaved ? 'Saved Offline' : 'Save Offline'}
+              className={`p-1 sm:p-1.5 rounded-lg transition cursor-pointer ${
+                isOfflineSaved
+                  ? 'text-emerald-600 dark:text-lime-400 bg-emerald-50 dark:bg-lime-400/15'
+                  : 'text-slate-500 dark:text-[#94A3B8] hover:text-emerald-600 dark:hover:text-lime-300 hover:bg-slate-100 dark:hover:bg-[#111827]'
+              }`}
+            >
+              {isOfflineSaved ? (
+                <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+              ) : (
+                <HardDriveDownload className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+              )}
+            </button>
+
+            {/* QR Share Button */}
+            {onShareQr && (
+              <button
+                type="button"
+                onClick={() => onShareQr(resource)}
+                title="Share via QR Code"
+                aria-label="Share via QR Code"
+                className="p-1 sm:p-1.5 rounded-lg transition cursor-pointer text-slate-500 dark:text-[#94A3B8] hover:text-indigo-600 dark:hover:text-[#22D3EE] hover:bg-slate-100 dark:hover:bg-[#111827]"
+              >
+                <QrCode className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+              </button>
+            )}
+
             {/* Bookmark Button */}
             <button
               onClick={handleToggleBookmark}
@@ -477,14 +685,14 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
           </div>
         </div>
 
-        {/* AI Quiz & Ask AI Contextual Shortcuts */}
-        {(onStartQuiz || onAskAi) && (
-          <div className="flex items-center gap-1 sm:gap-2">
+        {/* AI Quiz, Ask AI & Doubts Contextual Shortcuts */}
+        {(onStartQuiz || onAskAi || onOpenDoubts) && (
+          <div className="flex items-center flex-wrap gap-1 sm:gap-1.5">
             {onStartQuiz && (
               <button
                 id={`quiz-btn-${resource._id}`}
                 onClick={() => onStartQuiz(resource)}
-                className="cyber-beam flex-1 flex items-center justify-center space-x-1 py-1 sm:py-1.5 px-1.5 sm:px-2.5 rounded-lg text-[10px] sm:text-[11px] font-bold text-white bg-gradient-to-r from-violet-600 to-fuchsia-600 dark:from-[#6D28D9] dark:to-[#7C3AED] hover:opacity-95 transition shadow-sm border border-fuchsia-400/40 dark:border-[#D946EF]/40 cursor-pointer"
+                className="cyber-beam flex-1 min-w-[64px] flex items-center justify-center space-x-1 py-1 sm:py-1.5 px-1.5 sm:px-2 rounded-lg text-[10px] sm:text-[11px] font-bold text-white bg-gradient-to-r from-violet-600 to-fuchsia-600 dark:from-[#6D28D9] dark:to-[#7C3AED] hover:opacity-95 transition shadow-sm border border-fuchsia-400/40 dark:border-[#D946EF]/40 cursor-pointer"
               >
                 <Zap className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 fill-amber-300 dark:text-[#84CC16] dark:fill-[#84CC16] shrink-0" />
                 <span className="sm:hidden">Quiz</span>
@@ -494,11 +702,21 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
             {onAskAi && (
               <button
                 onClick={() => onAskAi(resource)}
-                className="flex-1 flex items-center justify-center space-x-1 py-1 sm:py-1.5 px-1.5 sm:px-2.5 rounded-lg text-[10px] sm:text-[11px] font-medium text-slate-600 dark:text-[#22D3EE] bg-slate-50 dark:bg-[#090D16] hover:bg-indigo-50 dark:hover:border-[#22D3EE] hover:text-indigo-700 transition border border-dashed border-slate-200 dark:border-solid dark:border-[#22D3EE]/40 cursor-pointer"
+                className="flex-1 min-w-[56px] flex items-center justify-center space-x-1 py-1 sm:py-1.5 px-1.5 sm:px-2 rounded-lg text-[10px] sm:text-[11px] font-medium text-slate-600 dark:text-[#22D3EE] bg-slate-50 dark:bg-[#090D16] hover:bg-indigo-50 dark:hover:border-[#22D3EE] hover:text-indigo-700 transition border border-dashed border-slate-200 dark:border-solid dark:border-[#22D3EE]/40 cursor-pointer"
               >
                 <Sparkles className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-indigo-500 dark:text-[#22D3EE] shrink-0" />
-                <span className="sm:hidden">Ask AI</span>
-                <span className="hidden sm:inline">Ask AI</span>
+                <span>Ask AI</span>
+              </button>
+            )}
+            {onOpenDoubts && (
+              <button
+                type="button"
+                onClick={() => onOpenDoubts(resource)}
+                className="flex-1 min-w-[60px] flex items-center justify-center space-x-1 py-1 sm:py-1.5 px-1.5 sm:px-2 rounded-lg text-[10px] sm:text-[11px] font-medium text-slate-600 dark:text-lime-300 bg-slate-50 dark:bg-[#090D16] hover:bg-emerald-50 dark:hover:border-lime-400 hover:text-emerald-700 transition border border-slate-200 dark:border-lime-400/30 cursor-pointer"
+                title="Peer Mentorship Doubts & Solutions"
+              >
+                <MessagesSquare className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-emerald-600 dark:text-lime-400 shrink-0" />
+                <span>Doubts</span>
               </button>
             )}
           </div>

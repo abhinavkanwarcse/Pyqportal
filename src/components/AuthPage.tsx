@@ -363,7 +363,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBack, onAuthSuccess }) => 
   return (
     <div
       onMouseMove={shouldReduceMotion ? undefined : handlePageMouseMove}
-      className="relative min-h-screen w-full flex flex-col bg-gradient-to-br from-[#07261B] via-[#0E3B2B] to-[#134E3A] text-[#18181B] antialiased selection:bg-[#ECFCCB] selection:text-[#18181B]"
+      className="relative min-h-screen w-full overflow-x-hidden max-w-full flex flex-col bg-gradient-to-br from-[#07261B] via-[#0E3B2B] to-[#134E3A] text-[#18181B] antialiased selection:bg-[#ECFCCB] selection:text-[#18181B]"
       style={{ fontFamily: '"Instrument Sans", sans-serif' }}
     >
       {/* Clipped Backdrop Container (prevents double scrollbars) */}

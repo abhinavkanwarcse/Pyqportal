@@ -17,18 +17,29 @@ import {
   Trash2,
   Compass,
   Download,
+  Paperclip,
+  X,
 } from 'lucide-react';
 import Markdown from 'react-markdown';
-import { askGeminiStudyHelper, upvoteResource, getResourceFileUrl } from '../services/api.js';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import 'katex/dist/katex.min.css';
+import {
+  askGeminiStudyHelper,
+  analyzeFileWithAi,
+  upvoteResource,
+  getResourceFileUrl,
+} from '../services/api.js';
 import { ResourceDoc } from '../types.js';
 
 interface AiStudyHelperProps {
   initialResource?: ResourceDoc | null;
+  resources?: ResourceDoc[];
   onClearContext?: () => void;
   onUpvote?: (id: string) => Promise<void> | void;
 }
 
-type AssistantMode = 'explain' | 'pyq_predictor' | 'quick_revision';
+type AssistantMode = 'general' | 'explain' | 'analyze' | 'pyq_predictor' | 'quick_revision';
 
 interface ChatMessage {
   id: string;
@@ -70,6 +81,7 @@ const PRESET_TOPICS = [
 
 export const AiStudyHelper: React.FC<AiStudyHelperProps> = ({
   initialResource,
+  resources = [],
   onClearContext,
   onUpvote,
 }) => {
@@ -77,63 +89,26 @@ export const AiStudyHelper: React.FC<AiStudyHelperProps> = ({
     {
       id: 'welcome-msg',
       role: 'assistant',
-      text: `### Welcome to your Smart AI Concierge! 👋
-Ask me any academic doubt, derivation, or topic you are preparing for exams. 
-
-**What I do for you in one step:**
-1. Provide a crisp, high-scoring university explanation with step-by-step points and exam tips.
-2. **Instantly query our portal database** for matching Past Year Questions (PYQs), lecture notes, or lab manuals.
-3. Attach direct, 1-click resource cards right here in the chat so you can start practicing immediately!`,
+      text: `### Hi there! How can I help you today? ✨
+Ask me anything — solve math or coding problems step-by-step, debug code, brainstorm ideas, or attach a **PDF / Note** to analyze it directly.`,
       timestamp: new Date(),
-      suggestedFollowUps: [
-        'Explain LRU page replacement with dry run',
-        'Master Theorem solved recurrence examples',
-        'ACID properties in DBMS transactions',
-        'Dijkstra shortest path algorithm trace',
-      ],
-      matchingResources: [
-        {
-          _id: 'res-seed-1',
-          title: 'Operating Systems End-Sem Solved PYQ 2024 (Paging, LRU, Deadlocks & Synchronization)',
-          branch: 'CSE',
-          semester: 5,
-          category: 'PYQ',
-          courseType: 'Core Theory',
-          year: 2024,
-          fileUrl: 'https://drive.google.com/file/d/1OS-EndSem-2024-Solved-PYQ/view',
-          uploadedBy: 'Dr. Aris Thorne',
-          upvotes: 42,
-          createdAt: new Date().toISOString(),
-        },
-        {
-          _id: 'res-seed-2',
-          title: 'Master Theorem, Recurrence Relations & Asymptotic Complexity Cheat-Sheet',
-          branch: 'CSE',
-          semester: 3,
-          category: 'Lecture Notes',
-          courseType: 'Core Theory',
-          year: 2024,
-          fileUrl: 'https://drive.google.com/file/d/1Master-Theorem-Algorithms-Notes/view',
-          uploadedBy: 'Rohan Sharma',
-          upvotes: 38,
-          createdAt: new Date().toISOString(),
-        },
-      ],
     },
   ]);
 
   const [inputQuery, setInputQuery] = useState('');
-  const [mode, setMode] = useState<AssistantMode>('explain');
+  const [mode, setMode] = useState<AssistantMode>('general');
   const [branchFilter, setBranchFilter] = useState<string>('');
   const [semesterFilter, setSemesterFilter] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [activeResource, setActiveResource] = useState<ResourceDoc | null>(initialResource || null);
+  const [attachedFile, setAttachedFile] = useState<File | null>(null);
   const [upvotingIds, setUpvotingIds] = useState<Set<string>>(new Set());
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Auto-scroll on new message
   useEffect(() => {
@@ -160,22 +135,33 @@ Ask me any academic doubt, derivation, or topic you are preparing for exams.
     const userMessage: ChatMessage = {
       id: userMsgId,
       role: 'user',
-      text: trimmed,
+      text: attachedFile ? `[Attached: ${attachedFile.name}]\n${trimmed}` : trimmed,
       timestamp: new Date(),
       mode,
     };
 
+    const fileToAnalyze = attachedFile;
     setMessages((prev) => [...prev, userMessage]);
     setInputQuery('');
+    setAttachedFile(null);
     setLoading(true);
 
     try {
-      const response = await askGeminiStudyHelper({
-        question: trimmed,
-        branch: (branchFilter as any) || (targetResource ? targetResource.branch : undefined),
-        semester: semesterFilter || (targetResource ? targetResource.semester : undefined),
-        mode,
-      });
+      const historyPayload = messages
+        .filter((m) => m.id !== 'welcome-msg')
+        .slice(-8)
+        .map((m) => ({ role: m.role, text: m.text }));
+
+      const response = fileToAnalyze
+        ? await analyzeFileWithAi(fileToAnalyze, trimmed, historyPayload)
+        : await askGeminiStudyHelper({
+            question: trimmed,
+            branch: (branchFilter as any) || (targetResource ? targetResource.branch : undefined),
+            semester: semesterFilter || (targetResource ? targetResource.semester : undefined),
+            mode,
+            resourceId: targetResource?._id,
+            history: historyPayload,
+          });
 
       const assistantMessage: ChatMessage = {
         id: `assistant-${Date.now()}`,
@@ -219,13 +205,8 @@ Ask me any academic doubt, derivation, or topic you are preparing for exams.
       {
         id: `welcome-${Date.now()}`,
         role: 'assistant',
-        text: 'Chat cleared. Ask me any doubt or exam topic to instantly fetch explanations and matching PYQs!',
+        text: 'New chat started. Ask me anything or attach a file to analyze!',
         timestamp: new Date(),
-        suggestedFollowUps: [
-          'Dijkstra algorithm dry run',
-          'Operating Systems Paging vs Segmentation',
-          'DBMS 3NF vs BCNF Normalization',
-        ],
       },
     ]);
   };
@@ -401,14 +382,17 @@ Ask me any academic doubt, derivation, or topic you are preparing for exams.
                 {msg.role === 'user' ? (
                   msg.text
                 ) : (
-                  <div className="prose prose-slate max-w-none text-xs sm:text-sm text-slate-800 leading-relaxed font-sans">
-                    <Markdown>{msg.text}</Markdown>
+                  <div className="prose prose-slate dark:prose-invert max-w-none text-xs sm:text-sm text-slate-800 dark:text-slate-100 leading-relaxed font-sans">
+                    <Markdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
+                      {msg.text}
+                    </Markdown>
                   </div>
                 )}
               </div>
 
-              {/* DIRECT CLICKABLE RESOURCE CARDS (Requirement 1 & 2) */}
+              {/* DIRECT CLICKABLE RESOURCE CARDS (Only in Fetch University PYQs mode) */}
               {msg.role === 'assistant' &&
+                msg.mode === 'explain' &&
                 msg.matchingResources &&
                 msg.matchingResources.length > 0 && (
                   <div className="mt-5 pt-4 border-t border-slate-100 space-y-3">
@@ -497,28 +481,6 @@ Ask me any academic doubt, derivation, or topic you are preparing for exams.
                   </div>
                 )}
 
-              {/* Follow-Up Suggestions */}
-              {msg.role === 'assistant' &&
-                msg.suggestedFollowUps &&
-                msg.suggestedFollowUps.length > 0 && (
-                  <div className="mt-4 pt-3 border-t border-slate-100 space-y-1.5">
-                    <span className="text-[11px] font-semibold text-slate-500">
-                      Explore Follow-Up Questions:
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {msg.suggestedFollowUps.map((promptText, i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => sendMessage(promptText)}
-                          className="px-2.5 py-1 rounded-lg bg-indigo-50/70 hover:bg-indigo-100 text-indigo-800 text-[11px] font-medium border border-indigo-200/60 transition text-left"
-                        >
-                          {promptText} →
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
             </div>
           </div>
         ))}
@@ -579,18 +541,42 @@ Ask me any academic doubt, derivation, or topic you are preparing for exams.
       <div className="bg-white/95 dark:bg-[#090D16]/90 rounded-2xl p-4 border border-sky-100 dark:border-white/10 shadow-xs space-y-3">
         {/* Controls Bar (Mode Selection & Semester Filter) */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 text-xs">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <span className="font-semibold text-slate-500 mr-1">Mode:</span>
             <button
               type="button"
-              onClick={() => setMode('explain')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition border ${
-                mode === 'explain'
+              onClick={() => setMode('general')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition border cursor-pointer ${
+                mode === 'general'
                   ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
                   : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
               }`}
             >
-              Explain & Find PYQs
+              General Chat &amp; Solver
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMode('explain')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition border cursor-pointer ${
+                mode === 'explain'
+                  ? 'bg-cyan-600 text-white border-cyan-600 shadow-2xs'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              Fetch University PYQs
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMode('analyze')}
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition border cursor-pointer ${
+                mode === 'analyze'
+                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              Resource Analyzer
             </button>
 
             <button
@@ -653,6 +639,64 @@ Ask me any academic doubt, derivation, or topic you are preparing for exams.
           </div>
         </div>
 
+        {/* Resource Analyzer & File Upload Bar */}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,.txt,.md,.js,.ts,.tsx,.py,.c,.cpp,.java,.html"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) {
+                setAttachedFile(f);
+                setMode('analyze');
+              }
+              e.target.value = '';
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-cyan-500/15 text-indigo-700 dark:text-cyan-300 border border-indigo-200 dark:border-cyan-400/30 font-bold hover:opacity-90 cursor-pointer"
+          >
+            <Paperclip className="w-3.5 h-3.5" />
+            <span>Analyze File (PDF/Code)</span>
+          </button>
+
+          {resources.length > 0 && (
+            <select
+              value={activeResource?._id || ''}
+              onChange={(e) => {
+                const found = resources.find((r) => r._id === e.target.value) || null;
+                setActiveResource(found);
+                if (found) setMode('analyze');
+              }}
+              className="max-w-full sm:max-w-xs px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/15 text-xs font-semibold text-slate-700 dark:text-slate-200"
+            >
+              <option value="">Or pick a Portal PYQ / Note to analyze...</option>
+              {resources.slice(0, 30).map((r) => (
+                <option key={r._id} value={r._id}>
+                  {r.branch} S{r.semester} • {r.title}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {attachedFile && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 font-bold">
+              <span>{attachedFile.name}</span>
+              <button
+                type="button"
+                onClick={() => setAttachedFile(null)}
+                className="cursor-pointer"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </span>
+          )}
+        </div>
+
         {/* Input Form */}
         <form onSubmit={handleFormSubmit} className="relative">
           <textarea
@@ -662,7 +706,7 @@ Ask me any academic doubt, derivation, or topic you are preparing for exams.
             value={inputQuery}
             onChange={(e) => setInputQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Type your exam doubt or topic (e.g. 'Dijkstra algorithm', 'Deadlocks in OS', 'ACID properties')..."
+            placeholder="Ask anything like ChatGPT/Gemini — solve problems, debug code, or analyze an attached PDF/PYQ..."
             className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 pr-24 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:outline-none transition resize-none"
           />
 

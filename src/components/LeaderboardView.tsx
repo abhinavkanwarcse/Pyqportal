@@ -8,13 +8,25 @@ import {
   Medal,
   Sparkles,
   RefreshCw,
+  Clock,
+  Flame,
 } from 'lucide-react';
-import { LeaderboardEntry } from '../types.js';
-import { getLeaderboard } from '../services/api.js';
+import { DailyQuizLeaderboardEntry, LeaderboardEntry } from '../types.js';
+import { getActiveUserKey, getDailyQuizLeaderboard, getLeaderboard, getStudentProfile } from '../services/api.js';
+import { DailyQuizModal } from './DailyQuizModal.js';
 
 export const LeaderboardView: React.FC = () => {
+  const [boardTab, setBoardTab] = useState<'daily' | 'alltime'>('daily');
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+  const [dailyEntries, setDailyEntries] = useState<DailyQuizLeaderboardEntry[]>([]);
+  const [dailyDateKey, setDailyDateKey] = useState<string>('');
+  const [countdownSeconds, setCountdownSeconds] = useState<number>(0);
+  const [isDailyQuizOpen, setIsDailyQuizOpen] = useState<boolean>(false);
+  const [dailyBranch, setDailyBranch] = useState<'CSE' | 'DSAI' | 'ECE'>('CSE');
+  const [dailySemester, setDailySemester] = useState<number>(3);
+  const [profileName, setProfileName] = useState<string>('');
   const [branchFilter, setBranchFilter] = useState<string>('All');
+  const [yearFilter, setYearFilter] = useState<'All' | '1' | '2' | '3' | '4'>('All');
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,8 +34,18 @@ export const LeaderboardView: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await getLeaderboard(branch);
-      setEntries(data);
+      const [allTimeData, dailyData] = await Promise.all([
+        getLeaderboard(branch),
+        getDailyQuizLeaderboard().catch(() => ({
+          dateKey: new Date().toISOString().slice(0, 10),
+          countdownSeconds: 0,
+          entries: [],
+        })),
+      ]);
+      setEntries(allTimeData);
+      setDailyEntries(dailyData.entries || []);
+      setDailyDateKey(dailyData.dateKey || '');
+      setCountdownSeconds(dailyData.countdownSeconds || 0);
     } catch (err: any) {
       setError(err.message || 'Could not load leaderboard.');
     } finally {
@@ -32,11 +54,77 @@ export const LeaderboardView: React.FC = () => {
   };
 
   useEffect(() => {
+    const syncProfile = () => {
+      void getStudentProfile()
+        .then((profile) => {
+          if (profile?.name && profile.name.trim()) {
+            setProfileName(profile.name.trim());
+          }
+          if (profile?.branch === 'CSE' || profile?.branch === 'DSAI' || profile?.branch === 'ECE') {
+            setDailyBranch(profile.branch);
+          }
+          const sem = Number(profile?.semester);
+          if (sem >= 1 && sem <= 8) {
+            setDailySemester(sem);
+          }
+        })
+        .catch(() => {});
+    };
+    syncProfile();
+    window.addEventListener('academia-profile-updated', syncProfile);
+    return () => window.removeEventListener('academia-profile-updated', syncProfile);
+  }, []);
+
+  useEffect(() => {
     fetchBoard(branchFilter);
   }, [branchFilter]);
 
+  useEffect(() => {
+    if (countdownSeconds <= 0) return;
+    const id = window.setInterval(() => {
+      setCountdownSeconds((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [countdownSeconds > 0]);
+
+  const formatCountdown = (sec: number) => {
+    const h = Math.floor(sec / 3600)
+      .toString()
+      .padStart(2, '0');
+    const m = Math.floor((sec % 3600) / 60)
+      .toString()
+      .padStart(2, '0');
+    const s = (sec % 60).toString().padStart(2, '0');
+    return `${h}:${m}:${s}`;
+  };
+
+  const getYearFromSem = (sem?: number): number => {
+    const s = Number(sem || 1);
+    if (s <= 2) return 1;
+    if (s <= 4) return 2;
+    if (s <= 6) return 3;
+    return 4;
+  };
+
+  const formatYearLabel = (year: number): string => {
+    if (year === 1) return '1st Year';
+    if (year === 2) return '2nd Year';
+    if (year === 3) return '3rd Year';
+    return '4th Year';
+  };
+
   const branches = ['All', 'CSE', 'DSAI', 'ECE'];
-  const topThree = entries.slice(0, 3);
+  const years: Array<{ key: 'All' | '1' | '2' | '3' | '4'; label: string }> = [
+    { key: 'All', label: 'All Years' },
+    { key: '1', label: '1st Year' },
+    { key: '2', label: '2nd Year' },
+    { key: '3', label: '3rd Year' },
+    { key: '4', label: '4th Year' },
+  ];
+  const yearFilteredEntries = entries.filter(
+    (entry) => yearFilter === 'All' || String(getYearFromSem(entry.semester)) === yearFilter
+  );
+  const topThree = yearFilteredEntries.slice(0, 3);
 
   const getBadgeStyle = (badge: string) => {
     if (badge === 'Top Contributor') {
@@ -108,35 +196,216 @@ export const LeaderboardView: React.FC = () => {
           </p>
         </div>
 
-        {/* Branch Filter Pills */}
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap shrink-0">
-          {branches.map((b) => (
+        {/* Branch Filter Pills & Board Mode Switcher */}
+        <div className="flex flex-col sm:items-end gap-2.5 shrink-0">
+          <div className="inline-flex rounded-xl bg-white/10 p-1 border border-white/15">
             <button
-              key={b}
-              id={`leaderboard-branch-${b.toLowerCase()}`}
-              onClick={() => setBranchFilter(b)}
-              className={`px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition border cursor-pointer ${
-                branchFilter === b
-                  ? 'bg-white text-slate-900 border-white shadow-sm'
-                  : 'bg-white/10 text-slate-200 border-white/15 hover:bg-white/20'
+              type="button"
+              onClick={() => setBoardTab('daily')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                boardTab === 'daily'
+                  ? 'bg-[#84CC16] text-[#0F172A] shadow-xs'
+                  : 'text-slate-200 hover:text-white'
               }`}
             >
-              {b === 'All' ? 'All Branches' : b}
+              <Flame className="w-3.5 h-3.5" />
+              <span>Daily Quiz (12 AM Reset)</span>
             </button>
-          ))}
-          <button
-            onClick={() => fetchBoard(branchFilter)}
-            className="p-1.5 sm:p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition cursor-pointer"
-            title="Refresh Leaderboard"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${loading ? 'animate-spin' : ''}`} />
-          </button>
+            <button
+              type="button"
+              onClick={() => setBoardTab('alltime')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                boardTab === 'alltime'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-200 hover:text-white'
+              }`}
+            >
+              <Trophy className="w-3.5 h-3.5" />
+              <span>All-Time</span>
+            </button>
+          </div>
+
+          <div className="flex flex-col items-start sm:items-end gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              {branches.map((b) => (
+                <button
+                  key={b}
+                  id={`leaderboard-branch-${b.toLowerCase()}`}
+                  onClick={() => setBranchFilter(b)}
+                  className={`px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-bold transition border cursor-pointer ${
+                    branchFilter === b
+                      ? 'bg-white text-slate-900 border-white shadow-sm'
+                      : 'bg-white/10 text-slate-200 border-white/15 hover:bg-white/20'
+                  }`}
+                >
+                  {b === 'All' ? 'All Branches' : b}
+                </button>
+              ))}
+              <button
+                onClick={() => fetchBoard(branchFilter)}
+                className="p-1.5 sm:p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition cursor-pointer"
+                title="Refresh Leaderboard"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {years.map((y) => (
+                <button
+                  key={y.key}
+                  id={`leaderboard-year-${y.key.toLowerCase()}`}
+                  onClick={() => setYearFilter(y.key)}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-bold transition border cursor-pointer ${
+                    yearFilter === y.key
+                      ? 'bg-emerald-400 text-slate-950 border-emerald-300 shadow-sm'
+                      : 'bg-white/10 text-slate-200 border-white/15 hover:bg-white/20'
+                  }`}
+                >
+                  {y.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 
+      {/* Separate Daily Mixed-PDF Quiz & Midnight Reset Banner */}
+      {boardTab === 'daily' && (
+        <div className="space-y-5">
+          <div className="bg-white/95 dark:bg-slate-950/85 backdrop-blur-md rounded-2xl p-4 sm:p-6 border border-indigo-200/80 dark:border-cyan-400/30 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-cyan-400">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Gemini Daily Mixed-PDF Quiz • {dailyDateKey || 'Today'}</span>
+              </div>
+              <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
+                5 Mixed Questions Analyzed From All Uploaded PDFs
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-2 flex-wrap">
+                <span className="inline-flex items-center gap-1 font-mono font-bold text-amber-600 dark:text-amber-300">
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>Resets at 12:00 Midnight ({formatCountdown(countdownSeconds)})</span>
+                </span>
+              </p>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Target:
+                </span>
+                {(['CSE', 'DSAI', 'ECE'] as const).map((b) => (
+                  <button
+                    key={b}
+                    type="button"
+                    onClick={() => setDailyBranch(b)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                      dailyBranch === b
+                        ? 'bg-indigo-600 text-white dark:bg-[#22D3EE] dark:text-slate-950'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    {b}
+                  </button>
+                ))}
+                <select
+                  aria-label="Select year for Daily Quiz"
+                  value={getYearFromSem(dailySemester)}
+                  onChange={(e) => {
+                    const yr = Number(e.target.value);
+                    setDailySemester(yr * 2 - 1);
+                  }}
+                  className="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-white/10"
+                >
+                  {[1, 2, 3, 4].map((yr) => (
+                    <option key={yr} value={yr}>
+                      {formatYearLabel(yr)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {(() => {
+              const myKey = getActiveUserKey();
+              const myEntry = dailyEntries.find((e) => e.userKey === myKey);
+              return (
+                <button
+                  type="button"
+                  onClick={() => setIsDailyQuizOpen(true)}
+                  className={`min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold shadow-md transition cursor-pointer shrink-0 ${
+                    myEntry
+                      ? 'bg-emerald-600/15 dark:bg-lime-400/20 text-emerald-700 dark:text-lime-300 border border-emerald-300 dark:border-lime-400/40'
+                      : 'bg-gradient-to-r from-indigo-600 to-emerald-600 hover:brightness-105 text-white'
+                  }`}
+                >
+                  <Zap className="w-4 h-4 fill-amber-300 text-amber-300" />
+                  <span>
+                    {myEntry
+                      ? `Completed Today (${myEntry.score}/${myEntry.totalQuestions})`
+                      : "Play Today's Gemini Quiz"}
+                  </span>
+                </button>
+              );
+            })()}
+          </div>
+
+          {dailyEntries.length === 0 ? (
+            <div className="bg-white/95 dark:bg-slate-950/80 rounded-2xl border border-slate-200 dark:border-white/10 p-8 text-center space-y-2">
+              <p className="text-sm font-bold text-slate-800 dark:text-white">
+                No Daily Quiz scores posted yet today!
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Be the first student to take today&apos;s Gemini Mixed-PDF Challenge before 12:00 midnight.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {dailyEntries
+                .filter(
+                  (d) =>
+                    (branchFilter === 'All' || d.branch === branchFilter) &&
+                    (yearFilter === 'All' || String(getYearFromSem(d.semester)) === yearFilter)
+                )
+                .map((d, idx) => (
+                  <div
+                    key={d._id}
+                    className="bg-white/95 dark:bg-slate-950/80 rounded-xl sm:rounded-2xl px-4 py-3 border border-sky-100 dark:border-white/10 shadow-xs flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className={`w-8 h-8 rounded-xl font-extrabold text-xs flex items-center justify-center shrink-0 ${
+                          idx === 0
+                            ? 'bg-amber-400 text-slate-950'
+                            : idx === 1
+                            ? 'bg-slate-300 text-slate-950'
+                            : idx === 2
+                            ? 'bg-amber-700 text-white'
+                            : 'bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-cyan-300'
+                        }`}
+                      >
+                        #{idx + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
+                          {d.userKey === getActiveUserKey() && profileName ? profileName : d.studentName}
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {d.branch}
+                          {d.semester ? ` • ${formatYearLabel(getYearFromSem(d.semester))}` : ''} • {d.accuracy}% accuracy • {d.timeTakenSeconds}s
+                        </div>
+                      </div>
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-indigo-50 dark:bg-cyan-500/15 text-indigo-700 dark:text-cyan-300 border border-indigo-200 dark:border-cyan-400/35 text-xs font-extrabold font-mono">
+                      {d.score}/{d.totalQuestions}
+                    </span>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Loading / Error */}
       {loading && (
-        <div className="grid grid-cols-3 gap-2 sm:gap-4 animate-pulse">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 animate-pulse">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-36 sm:h-48 bg-white dark:bg-slate-950/80 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-white/10 p-3 sm:p-6" />
           ))}
@@ -149,9 +418,9 @@ export const LeaderboardView: React.FC = () => {
         </div>
       )}
 
-      {/* Top 3 Podium (Side-by-side 3 columns on both Mobile & Desktop) */}
-      {!loading && !error && podiumOrder.length > 0 && (
-        <div className="grid grid-cols-3 gap-1.5 sm:gap-5 items-end pt-3 sm:pt-2">
+      {/* Top 3 Podium (Responsive 1-col on mobile, 3-col on sm+) */}
+      {boardTab === 'alltime' && !loading && !error && podiumOrder.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5 items-end pt-3 sm:pt-2">
           {podiumOrder.map(({ entry, rank }) => {
             const style = podiumStyles[rank];
             return (
@@ -196,7 +465,9 @@ export const LeaderboardView: React.FC = () => {
                   <h3 className="text-[11px] sm:text-base font-extrabold text-slate-900 dark:text-[#F8FAFC] pt-0.5 sm:pt-1 truncate">
                     {entry.name}
                   </h3>
-                  <p className="text-[9px] sm:text-xs text-slate-500 dark:text-[#94A3B8]">Sem {entry.semester}</p>
+                  <p className="text-[9px] sm:text-xs text-slate-500 dark:text-[#94A3B8]">
+                    {formatYearLabel(getYearFromSem(entry.semester))}
+                  </p>
                 </div>
 
                 <div className="text-sm sm:text-2xl font-extrabold text-indigo-600 dark:text-cyan-300">
@@ -237,26 +508,26 @@ export const LeaderboardView: React.FC = () => {
       )}
 
       {/* Floating Glass Ranks (#4 - #15 / Full List) */}
-      {!loading && !error && (
+      {boardTab === 'alltime' && !loading && !error && (
         <div className="space-y-3">
           <div className="px-2 flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <Sparkles className="w-4 h-4 text-indigo-600 dark:text-cyan-400" />
               <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-[#F8FAFC]">
-                Top {entries.length} Student Rankings
+                Top {yearFilteredEntries.length} Student Rankings
               </h2>
             </div>
             <span className="text-xs text-slate-500 dark:text-[#94A3B8] font-medium">Sorted by total points</span>
           </div>
 
-          {entries.length === 0 ? (
+          {yearFilteredEntries.length === 0 ? (
             <div className="bg-white/95 dark:bg-slate-950/80 backdrop-blur-md rounded-3xl border border-sky-100 dark:border-white/10 p-10 text-center text-sm text-slate-500 dark:text-[#CBD5E1]">
-              No student entries found for {branchFilter} yet. Upload a PYQ or pass an AI quiz to claim #1!
+              No student entries found for {branchFilter} ({yearFilter === 'All' ? 'All Years' : formatYearLabel(Number(yearFilter))}) yet. Upload a PYQ or pass an AI quiz to claim #1!
             </div>
           ) : (
             <div className="space-y-2.5">
-              {(entries.length > 3 ? entries.slice(3) : entries).map((entry, idx) => {
-                const rankNumber = entries.length > 3 ? idx + 4 : idx + 1;
+              {(yearFilteredEntries.length > 3 ? yearFilteredEntries.slice(3) : yearFilteredEntries).map((entry, idx) => {
+                const rankNumber = yearFilteredEntries.length > 3 ? idx + 4 : idx + 1;
                 return (
                   <div
                     key={entry._id}
@@ -271,7 +542,7 @@ export const LeaderboardView: React.FC = () => {
                           {entry.name}
                         </div>
                         <div className="text-[10px] sm:text-[11px] text-slate-500 dark:text-[#94A3B8] truncate">
-                          Sem {entry.semester} • {entry.uploadsCount} up • {entry.quizzesCompleted} quiz
+                          {formatYearLabel(getYearFromSem(entry.semester))} • {entry.uploadsCount} up • {entry.quizzesCompleted} quiz
                         </div>
                       </div>
                     </div>
@@ -306,6 +577,16 @@ export const LeaderboardView: React.FC = () => {
           )}
         </div>
       )}
+
+      {/* Gemini Daily Mixed-PDF Quiz Modal */}
+      <DailyQuizModal
+        isOpen={isDailyQuizOpen}
+        onClose={() => setIsDailyQuizOpen(false)}
+        onSubmitted={() => fetchBoard(branchFilter)}
+        defaultName={profileName || undefined}
+        defaultBranch={dailyBranch}
+        defaultSemester={dailySemester}
+      />
     </div>
   );
 };

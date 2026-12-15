@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   Search,
@@ -21,9 +21,20 @@ import {
   FlaskConical,
   Trophy,
   RotateCcw,
+  CalendarCheck,
+  Fingerprint,
+  User,
+  Users,
 } from 'lucide-react';
 import { NavSection } from './Navbar.js';
 import { ServerStatus } from '../types.js';
+import {
+  disableBiometricPasskey,
+  enableBiometricPasskey,
+  isBiometricEnabled,
+  isPlatformBiometricSupported,
+  unlockWithBiometricPasskey,
+} from '../services/webauthn.js';
 
 interface SidebarDrawerProps {
   isOpen: boolean;
@@ -34,6 +45,7 @@ interface SidebarDrawerProps {
   onLogout: () => void;
   onOpenAdminLogin: () => void;
   onReplayIntro?: () => void;
+  onBiometricUnlock?: () => void;
   branch: string;
   setBranch: (branch: string) => void;
   category: string;
@@ -51,6 +63,7 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
   onLogout,
   onOpenAdminLogin,
   onReplayIntro,
+  onBiometricUnlock,
   branch,
   setBranch,
   category,
@@ -58,6 +71,34 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
   status,
   totalResourcesCount = 0,
 }) => {
+  const [bioSupported, setBioSupported] = useState(false);
+  const [bioEnabled, setBioEnabled] = useState(() => isBiometricEnabled());
+  const [bioMessage, setBioMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    isPlatformBiometricSupported().then(setBioSupported);
+  }, []);
+
+  const handleToggleBiometric = async () => {
+    if (bioEnabled) {
+      disableBiometricPasskey();
+      setBioEnabled(false);
+      setBioMessage('Fingerprint / Face Unlock disabled.');
+      return;
+    }
+    const res = await enableBiometricPasskey();
+    setBioEnabled(res.ok);
+    setBioMessage(res.message);
+  };
+
+  const handleBiometricUnlockNow = async () => {
+    const res = await unlockWithBiometricPasskey();
+    setBioMessage(res.message);
+    if (res.ok) {
+      onClose();
+      onBiometricUnlock?.();
+    }
+  };
   if (!isOpen) return null;
 
   const handleNav = (section: NavSection) => {
@@ -254,6 +295,63 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                 </span>
               </button>
 
+              {/* Syllabus & Exam Planner */}
+              <button
+                id="sidebar-nav-planner"
+                onClick={() => handleNav('planner')}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  activeSection === 'planner'
+                    ? 'bg-gradient-to-r from-indigo-600 to-cyan-500 dark:from-[#4F46E5] dark:to-[#2563EB] text-white font-bold shadow-sm'
+                    : 'text-slate-700 dark:text-[#F8FAFC] hover:bg-white/80 dark:hover:bg-[#111827]/70'
+                }`}
+              >
+                <div className="flex items-center space-x-2.5">
+                  <CalendarCheck className={`w-4 h-4 ${activeSection === 'planner' ? 'text-white' : 'text-emerald-600 dark:text-[#84CC16]'}`} />
+                  <span>Exam Planner</span>
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-[#84CC16]/15 text-emerald-700 dark:text-[#84CC16] border border-emerald-200 dark:border-[#84CC16]/35">
+                  Units 1-5
+                </span>
+              </button>
+
+              {/* Social Circles (Branch & Semester Groups) */}
+              <button
+                id="sidebar-nav-circles"
+                onClick={() => handleNav('circles')}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  activeSection === 'circles'
+                    ? 'bg-gradient-to-r from-indigo-600 to-cyan-500 dark:from-[#4F46E5] dark:to-[#2563EB] text-white font-bold shadow-sm'
+                    : 'text-slate-700 dark:text-[#F8FAFC] hover:bg-white/80 dark:hover:bg-[#111827]/70'
+                }`}
+              >
+                <div className="flex items-center space-x-2.5">
+                  <Users className={`w-4 h-4 ${activeSection === 'circles' ? 'text-white' : 'text-emerald-600 dark:text-emerald-400'}`} />
+                  <span>Social Circles</span>
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/35">
+                  Chat
+                </span>
+              </button>
+
+              {/* 1-on-1 Peer Mentorship */}
+              <button
+                id="sidebar-nav-mentors"
+                onClick={() => handleNav('mentors')}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  activeSection === 'mentors'
+                    ? 'bg-gradient-to-r from-indigo-600 to-cyan-500 dark:from-[#4F46E5] dark:to-[#2563EB] text-white font-bold shadow-sm'
+                    : 'text-slate-700 dark:text-[#F8FAFC] hover:bg-white/80 dark:hover:bg-[#111827]/70'
+                }`}
+              >
+                <div className="flex items-center space-x-2.5">
+                  <GraduationCap className={`w-4 h-4 ${activeSection === 'mentors' ? 'text-white' : 'text-indigo-600 dark:text-cyan-400'}`} />
+                  <span>Peer Mentors</span>
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-cyan-500/15 text-indigo-700 dark:text-cyan-300 border border-indigo-200 dark:border-cyan-500/35">
+                  1-on-1
+                </span>
+              </button>
+
               {/* AI Study Assistant */}
               <button
                 id="sidebar-nav-ai"
@@ -288,6 +386,23 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                   <span>Upload Resource</span>
                 </div>
                 <ChevronRight className={`w-3.5 h-3.5 ${activeSection === 'upload' ? 'text-white' : 'text-slate-400 dark:text-[#94A3B8]'}`} />
+              </button>
+
+              {/* Student Profile */}
+              <button
+                id="sidebar-nav-profile"
+                onClick={() => handleNav('profile')}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  activeSection === 'profile'
+                    ? 'bg-gradient-to-r from-indigo-600 to-cyan-500 dark:from-[#4F46E5] dark:to-[#2563EB] text-white font-bold shadow-sm'
+                    : 'text-slate-700 dark:text-[#F8FAFC] hover:bg-white/80 dark:hover:bg-[#111827]/70'
+                }`}
+              >
+                <div className="flex items-center space-x-2.5">
+                  <User className="w-4 h-4" />
+                  <span>Student Profile</span>
+                </div>
+                <ChevronRight className={`w-3.5 h-3.5 ${activeSection === 'profile' ? 'text-white' : 'text-slate-400 dark:text-[#94A3B8]'}`} />
               </button>
 
               {/* Leaderboard */}
@@ -367,6 +482,50 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                   </span>
                 </button>
               )}
+
+              {/* Biometric / Passkey Unlock Toggle */}
+              <div className="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-[#090D16] p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Fingerprint className="w-4 h-4 text-indigo-600 dark:text-[#22D3EE] shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-800 dark:text-[#F8FAFC] truncate">
+                        Fingerprint / Face Unlock
+                      </p>
+                      <p className="text-[10px] text-slate-500 dark:text-[#94A3B8]">
+                        {bioSupported ? 'WebAuthn Passkey Ready' : 'Device Passkey Optional'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleToggleBiometric}
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition cursor-pointer shrink-0 ${
+                      bioEnabled
+                        ? 'bg-[#84CC16] text-[#0F172A]'
+                        : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    {bioEnabled ? 'ON' : 'Enable'}
+                  </button>
+                </div>
+
+                {bioEnabled && (
+                  <button
+                    type="button"
+                    onClick={handleBiometricUnlockNow}
+                    className="w-full py-1.5 px-3 rounded-lg bg-indigo-600 dark:bg-cyan-500 text-white dark:text-slate-950 text-[11px] font-bold hover:opacity-95 transition cursor-pointer"
+                  >
+                    Verify Passkey &amp; Open Vault Gate
+                  </button>
+                )}
+
+                {bioMessage && (
+                  <p className="text-[10px] text-slate-600 dark:text-cyan-300 leading-snug">
+                    {bioMessage}
+                  </p>
+                )}
+              </div>
 
               {/* API Documentation */}
               <button

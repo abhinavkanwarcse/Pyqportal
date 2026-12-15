@@ -34,7 +34,10 @@ import {
   resetAdminSeeds,
   DEFAULT_ADMIN_KEY,
   getResourceFileUrl,
+  getAdminPaymentRequests,
+  PaymentRequestDoc,
 } from '../services/api.js';
+import { AdminPaymentsPanel } from './AdminPaymentsPanel.js';
 
 interface AdminDashboardProps {
   adminKey?: string;
@@ -82,6 +85,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // Deletion Confirmation Modal State
   const [resourceToDelete, setResourceToDelete] = useState<ResourceDoc | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [paymentRequests, setPaymentRequests] = useState<PaymentRequestDoc[]>([]);
 
   // Fetch Dashboard Stats & Resources
   const loadDashboardData = useCallback(async () => {
@@ -92,12 +96,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const [statsData, resourcesData] = await Promise.all([
+      const [statsData, resourcesData, payReqs] = await Promise.all([
         getAdminStats(adminKey),
         getAdminResources(undefined, adminKey),
+        getAdminPaymentRequests(adminKey).catch(() => []),
       ]);
       setStats(statsData);
       setResources(resourcesData);
+      setPaymentRequests(payReqs);
     } catch (err: any) {
       console.error('Admin fetch error:', err);
       setError(err.message || 'Failed to authenticate admin session. Please verify your Admin Secret Key.');
@@ -567,6 +573,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Admin Payment Approvals Panel (Direct UPI + UTR) */}
+      <AdminPaymentsPanel
+        adminKey={adminKey}
+        requests={paymentRequests}
+        onRefresh={() => void loadDashboardData()}
+        onUpdated={(updated) =>
+          setPaymentRequests((prev) =>
+            prev.map((item) =>
+              (item.requestId || item._id) === (updated.requestId || updated._id)
+                ? updated
+                : item
+            )
+          )
+        }
+      />
 
       {/* Secondary Meta Bar & Branch Breakdown */}
       <div className="bg-white p-4 rounded-xl border border-slate-200 space-y-3">

@@ -38,6 +38,7 @@ import {
   BoyCustomizerState,
   StylePreset,
 } from './WallpaperGalleryModal.js';
+import { EducationalSponsorsStrip } from './EducationalSponsorsStrip.js';
 
 interface LandingPageProps {
   onGetStarted: () => void;
@@ -302,6 +303,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
   const [typedQuery, setTypedQuery] = useState('');
   const [quizSeconds, setQuizSeconds] = useState(300);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [mobileJourneyTab, setMobileJourneyTab] = useState<'branches' | 'ai-quiz' | 'leaderboard'>('branches');
+  const [showAllFaqs, setShowAllFaqs] = useState<boolean>(false);
   const [isHeroInView, setIsHeroInView] = useState(true);
   const [isWallpaperGalleryOpen, setIsWallpaperGalleryOpen] = useState(false);
   const [wallpaperGalleryTarget, setWallpaperGalleryTarget] = useState<WallpaperTarget>('boy');
@@ -1074,7 +1077,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
               }}
               aria-label="Open Page Wallpaper Gallery"
               title="Change Page Wallpaper"
-              className={`p-2 rounded-full border transition cursor-pointer ${
+              className={`hidden sm:inline-flex p-2 rounded-full border transition cursor-pointer ${
                 isExamMode
                   ? 'bg-white/[0.06] border-white/10 text-[#34d399] hover:bg-white/[0.12]'
                   : 'bg-[#F4F7F5] border-[#E4E4E7] text-[#3f6212] hover:text-[#18181B] hover:bg-white'
@@ -1165,7 +1168,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
 
           <section
             ref={heroSectionRef}
-            className={`relative max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 sm:pt-12 pb-6 sm:pb-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center ${
+            className={`relative max-w-6xl mx-auto w-full px-4 py-8 sm:px-6 lg:px-8 sm:pt-12 sm:pb-8 flex flex-col lg:grid lg:grid-cols-12 gap-6 sm:gap-8 items-center ${
               !isHeroInView ? (isExamMode ? 'exam-paused' : 'day-paused') : ''
             }`}
           >
@@ -1287,7 +1290,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
                 hidden: {},
                 visible: { transition: { staggerChildren: shouldReduceMotion ? 0 : 0.05 } },
               }}
-              className={`text-[28px] leading-[34px] lg:text-[36px] lg:leading-[42px] font-semibold tracking-[-0.5px] lg:tracking-[-0.75px] flex flex-wrap gap-x-2 gap-y-1 ${
+              className={`text-3xl sm:text-4xl lg:text-5xl leading-tight font-semibold tracking-[-0.5px] lg:tracking-[-0.75px] flex flex-wrap gap-x-2 gap-y-1 ${
                 isExamMode ? 'text-[#e8eaf6]' : 'text-[#14171f]'
               }`}
               style={{ fontFamily: '"Red Hat Text", sans-serif' }}
@@ -1370,7 +1373,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.42 }}
-              className="flex flex-wrap items-center gap-2.5 sm:gap-4 pt-1"
+              className="w-full flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-4 pt-1"
             >
               <motion.button
                 type="button"
@@ -1379,7 +1382,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
                 onHoverEnd={() => setDeskHovered(false)}
                 whileHover={shouldReduceMotion ? undefined : { scale: 1.02 }}
                 whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-                className={`group relative overflow-hidden inline-flex items-center gap-2 px-5 py-2.5 sm:px-8 sm:py-3.5 rounded-full text-xs sm:text-[14px] font-semibold transition cursor-pointer ${
+                className={`group relative overflow-hidden w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 sm:px-8 sm:py-3.5 rounded-full text-sm font-semibold transition cursor-pointer ${
                   isExamMode
                     ? 'bg-[#a3e635] text-[#18181B] shadow-[0_0_24px_rgba(163,230,53,0.45)] hover:shadow-[0_0_32px_rgba(163,230,53,0.65)]'
                     : 'text-white shadow-[0_10px_28px_-6px_rgba(101,163,13,0.45)] hover:brightness-105'
@@ -1400,7 +1403,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
 
               <a
                 href="#ai-quiz"
-                className={`group inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3.5 rounded-full text-xs sm:text-[14px] font-semibold transition ${
+                className={`group w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 sm:px-6 sm:py-3.5 rounded-full text-sm font-semibold transition ${
                   isExamMode
                     ? 'bg-transparent border border-[#e879f9] text-[#e8eaf6] shadow-[0_0_16px_rgba(232,121,249,0.22)] hover:shadow-[0_0_26px_rgba(232,121,249,0.5)] hover:bg-[#e879f9]/10'
                     : 'bg-white border border-[#c026d3] text-[#14171f] shadow-sm hover:bg-[#fae8ff]'
@@ -2101,10 +2104,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
           </section>
         </div>
 
-        {/* Infinite Dual-Direction Engineering Subject Ticker */}
+        {/* Infinite Dual-Direction Engineering Subject Ticker (Desktop/Tablet) */}
         <section
           aria-label="Engineering Subjects Covered"
-          className={`relative w-full py-4 sm:py-7 overflow-hidden marquee-group space-y-2 sm:space-y-3 backdrop-blur-md transition-colors duration-300 ${
+          className={`hidden md:block relative w-full py-4 sm:py-7 overflow-hidden marquee-group space-y-2 sm:space-y-3 backdrop-blur-md transition-colors duration-300 ${
             isExamMode
               ? 'border-y border-white/10 bg-[#0d0f1a]/55'
               : 'border-y border-white/40 bg-white/40'
@@ -2202,6 +2205,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
           className="relative w-full py-6 sm:py-12 overflow-hidden"
         >
           <div className="relative z-10 max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 flex flex-col gap-4 sm:gap-8">
+            <EducationalSponsorsStrip
+              bannerOnly
+              permanent
+              onBrowsePyqs={onGetStarted}
+              onPlayGames={onGetStarted}
+              onOpenProModal={onGetStarted}
+              onOpenCircles={onGetStarted}
+              onOpenScanner={onGetStarted}
+              onOpenLeaderboard={onGetStarted}
+            />
             <div
               className={`flex flex-col md:flex-row md:items-end justify-between gap-4 rounded-2xl p-4 sm:p-5 backdrop-blur-md border shadow-sm ${
                 isExamMode
@@ -2271,12 +2284,40 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
                 />
               </div>
 
+              {/* Mobile 3-Tab Journey Switcher (< lg) */}
+              <div className="lg:hidden grid grid-cols-3 gap-1.5 mb-3 p-1 rounded-xl bg-slate-900/5 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                {[
+                  { id: 'branches' as const, label: '1. PYQs' },
+                  { id: 'ai-quiz' as const, label: '2. AI Quiz' },
+                  { id: 'leaderboard' as const, label: '3. Ranks' },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setMobileJourneyTab(t.id)}
+                    className={`min-h-[40px] rounded-lg text-xs font-bold transition cursor-pointer ${
+                      mobileJourneyTab === t.id
+                        ? isExamMode
+                          ? 'bg-[#a3e635] text-[#0F172A] shadow-xs'
+                          : 'bg-[#14171f] text-white shadow-xs'
+                        : isExamMode
+                        ? 'text-slate-300'
+                        : 'text-slate-600'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
               <div className="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-6 items-stretch">
                 {/* Stage 1: 11:00 PM • Find It Fast */}
                 <NeonSpotlightCard
                   id="branches"
                   isExamMode={isExamMode}
-                  className={isExamMode ? 'shadow-2xl shadow-black/40' : 'shadow-xl shadow-[#84CC16]/10'}
+                  className={`${mobileJourneyTab === 'branches' ? 'block' : 'hidden lg:block'} ${
+                    isExamMode ? 'shadow-2xl shadow-black/40' : 'shadow-xl shadow-[#84CC16]/10'
+                  }`}
                 >
                   <div className="flex flex-col gap-2.5">
                     <div className="flex items-center justify-between gap-2">
@@ -2401,7 +2442,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
                 <NeonSpotlightCard
                   id="ai-quiz"
                   isExamMode={isExamMode}
-                  className={isExamMode ? 'shadow-2xl shadow-black/40' : 'shadow-xl shadow-[#D946EF]/10'}
+                  className={`${mobileJourneyTab === 'ai-quiz' ? 'block' : 'hidden lg:block'} ${
+                    isExamMode ? 'shadow-2xl shadow-black/40' : 'shadow-xl shadow-[#D946EF]/10'
+                  }`}
                 >
                   <div className="flex flex-col gap-2.5">
                     <div className="flex items-center justify-between gap-2">
@@ -2573,7 +2616,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
                 <NeonSpotlightCard
                   id="leaderboard"
                   isExamMode={isExamMode}
-                  className={isExamMode ? 'shadow-2xl shadow-black/40' : 'shadow-xl shadow-[#10B981]/10'}
+                  className={`${mobileJourneyTab === 'leaderboard' ? 'block' : 'hidden lg:block'} ${
+                    isExamMode ? 'shadow-2xl shadow-black/40' : 'shadow-xl shadow-[#10B981]/10'
+                  }`}
                 >
                   <div className="flex flex-col gap-2.5">
                     <div className="flex items-center justify-between gap-2">
@@ -2743,10 +2788,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
             <div className="flex flex-col gap-3">
               {FAQ_ITEMS.map((item, idx) => {
                 const isOpen = openFaqIndex === idx;
+                const hideOnMobile = idx >= 3 && !showAllFaqs;
                 return (
                   <div
                     key={item.question}
-                    className={`rounded-2xl border transition-colors duration-200 overflow-hidden ${
+                    className={`${hideOnMobile ? 'hidden md:block' : ''} rounded-2xl border transition-colors duration-200 overflow-hidden ${
                       isExamMode
                         ? isOpen
                           ? 'bg-[#141828]/90 backdrop-blur-xl border-[#a3e635]/60 shadow-[0_0_20px_rgba(163,230,53,0.12)]'
@@ -2830,6 +2876,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
                   </div>
                 );
               })}
+              {FAQ_ITEMS.length > 3 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllFaqs((prev) => !prev)}
+                  className={`md:hidden self-center min-h-[40px] px-4 py-2 rounded-full text-xs font-bold border transition cursor-pointer ${
+                    isExamMode
+                      ? 'bg-white/5 border-white/15 text-slate-200'
+                      : 'bg-white border-slate-200 text-slate-700'
+                  }`}
+                >
+                  {showAllFaqs ? 'Show fewer FAQs' : `Show all ${FAQ_ITEMS.length} FAQs`}
+                </button>
+              )}
             </div>
           </div>
         </section>

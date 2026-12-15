@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { ResourceCategory, CourseType, UserDoc, UploadResourcePayload, AcademicBranch } from '../types.js';
 import { createResource } from '../services/api.js';
+import { CameraNoteScanner } from './CameraNoteScanner.js';
 
 interface UploadFormProps {
   users: UserDoc[];
@@ -530,6 +531,12 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
             </div>
           ) : (
             <div className="space-y-3">
+              <CameraNoteScanner
+                onPdfGenerated={(pdfFile) => {
+                  validateAndSelectFile(pdfFile);
+                }}
+              />
+
               {/* Hidden Native File Input */}
               <input
                 ref={fileInputRef}

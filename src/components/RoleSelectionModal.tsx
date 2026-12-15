@@ -21,7 +21,7 @@ import {
   Shield,
   HelpCircle,
 } from 'lucide-react';
-import { verifyAdminKey, DEFAULT_ADMIN_KEY } from '../services/api.js';
+import { verifyAdminKey } from '../services/api.js';
 
 interface RoleSelectionModalProps {
   isOpen: boolean;
@@ -89,11 +89,6 @@ export const RoleSelectionModal: React.FC<RoleSelectionModalProps> = ({
     }
   };
 
-  const handleUseDefaultKey = () => {
-    setAdminKeyInput(DEFAULT_ADMIN_KEY);
-    setAuthError(null);
-  };
-
   return (
     <div
       id="role-selection-modal-backdrop"
@@ -101,7 +96,7 @@ export const RoleSelectionModal: React.FC<RoleSelectionModalProps> = ({
     >
       <div
         id="role-selection-card"
-        className="relative bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-lg w-full overflow-hidden my-8 transition-all transform animate-in zoom-in-95 duration-200"
+        className="relative bg-white rounded-3xl shadow-2xl border border-slate-100 max-w-lg w-[calc(100vw-1.5rem)] sm:w-full max-h-[90dvh] overflow-y-auto my-4 transition-all transform animate-in zoom-in-95 duration-200"
       >
         {/* Top Header Decorative Banner */}
         <div className="relative bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 px-6 sm:px-8 pt-7 pb-6 text-white border-b border-indigo-900/40">
@@ -112,9 +107,10 @@ export const RoleSelectionModal: React.FC<RoleSelectionModalProps> = ({
           {/* Dismiss button if modal can be dismissed */}
           {canDismiss && onClose && (
             <button
+              type="button"
               id="role-modal-close-btn"
               onClick={onClose}
-              className="absolute top-5 right-5 text-slate-300 hover:text-white bg-white/10 hover:bg-white/20 p-2 rounded-xl transition border border-white/10"
+              className="absolute top-5 right-5 z-20 text-slate-300 hover:text-white bg-white/10 hover:bg-white/20 p-2 rounded-xl transition border border-white/10 cursor-pointer"
               title="Close and return"
               aria-label="Close role selection modal"
             >
@@ -308,7 +304,7 @@ export const RoleSelectionModal: React.FC<RoleSelectionModalProps> = ({
                   <input
                     id="admin-secret-key-input"
                     type={showKey ? 'text' : 'password'}
-                    placeholder="Enter key (e.g. academia-admin-secret-2026)"
+                    placeholder="Enter your Admin Secret Key"
                     value={adminKeyInput}
                     onChange={(e) => {
                       setAdminKeyInput(e.target.value);
@@ -329,30 +325,19 @@ export const RoleSelectionModal: React.FC<RoleSelectionModalProps> = ({
                 </div>
               </div>
 
-              {/* Dev Helper Hint */}
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between text-xs">
-                <div className="text-[11px] text-slate-600">
-                  Default Dev Key: <code className="font-mono text-purple-700 font-bold ml-1">{DEFAULT_ADMIN_KEY}</code>
-                </div>
-                <button
-                  type="button"
-                  id="use-default-admin-key-btn"
-                  onClick={handleUseDefaultKey}
-                  className="text-[11px] font-bold text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 px-2 py-1 rounded-md border border-purple-200 transition shrink-0 ml-2"
-                >
-                  Auto-fill Key
-                </button>
-              </div>
-
               {/* Form Action Buttons */}
               <div className="flex items-center space-x-2 pt-2">
                 <button
                   type="button"
                   onClick={() => {
-                    setView('select');
                     setAuthError(null);
+                    if (canDismiss && onClose) {
+                      onClose();
+                    } else {
+                      setView('select');
+                    }
                   }}
-                  className="w-1/3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition"
+                  className="w-1/3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
                 >
                   Cancel
                 </button>
