@@ -1,139 +1,188 @@
 # AcademiaPYQ
 
-Full-stack Academic Resource & Previous Year Question (PYQ) Repository built for engineering students (**CSE**, **DSAI**, and **ECE**) across **Semesters 1–8**. Combines a MongoDB-backed resource archive, Gemini AI study concierge and 5-minute MCQ quizzes, a gamified student leaderboard, role-gated admin moderation, and a custom dual-mode UI.
+**An Academic Resource Hub, Gamified PYQ Repository & AI Study Companion for IIIT Naya Raipur**
+
+AcademiaPYQ is a full-stack web and PWA platform built for engineering students (**CSE**, **DSAI**, and **ECE**, **Semesters 1–8**). It solves the scattered-notes problem before exams by combining a verified Previous Year Question (PYQ) archive, Gemini AI study assistance, gamified brain challenges, peer mentorship, and real-time study groups in one responsive portal.
+
+> **Created by:** Anurag Dewangan ,Sudeeshna ,Abhinav Kanwar ,Dimple Stylee ,Pavani Yadav  
+> **Live Demo:** `https://academiapyq.vercel.app` *(update with your deployment link)*
 
 ---
 
-## Implemented Features
+## Table of Contents
 
-### 1. Landing Page & Room Studio (`LandingPage.tsx`, `WallpaperGalleryModal.tsx`)
-- **Day & Exam (Night) Modes**: Circular View Transitions API reveal toggle persisted in `localStorage` (`academia_theme_mode`).
-- **Interactive Study Boy & Desk SVG**: Student character in 3/4 profile facing the glowing laptop screen with cursor-tracking head tilt, blinking eyes, typing arm loop, warm desk lamp cone, and steaming mug.
-- **Room & Study Boy Studio (`WallpaperGalleryModal.tsx`)**:
-  - **Independent Customization**: Separate **Boy Scene** and **Page Wallpaper** tabs with presets (*Cozy Twilight Room*, *Emerald Bamboo*, *Midnight Cyber Sky*, *Morning Aurora*).
-  - **Custom Photo Upload & Filters**: Upload local images compressed via `FileReader` + `<canvas>` (`1280px` max JPEG) and adjust **Background Blur** (`0–10px`) and **Brightness/Dimmer** (`40–110%`) live.
-  - **Study Boy & Style Presets**: Customize hoodie color, headphone neon accent, desk drink (*Hot Tea*, *Espresso*, *Matcha*), and 1-click landing page style presets (*Clean Minimal*, *Cyber Neon*, *Warm Lofi*).
-- **Exam Journey & FAQ**: Interactive branch/AI-quiz/leaderboard preview cards, subject ticker, and exam-night FAQ accordion.
+- [Why AcademiaPYQ?](#why-academiapyq)
+- [Key Features at a Glance](#key-features-at-a-glance)
+- [How the Application Works](#how-the-application-works)
+- [Security, Anti-Cheat & Engineering Highlights](#security-anti-cheat--engineering-highlights)
+- [Tech Stack](#tech-stack)
+- [Project Structure](#project-structure)
+- [API Overview](#api-overview)
+- [Local Setup & Running the Project](#local-setup--running-the-project)
+- [Creators & Team](#creators--team)
 
-### 2. Authentication & Post-Login Gate (`AuthPage.tsx`, `LoginGateTransition.tsx`)
-- **Student Pass Auth (`/api/auth`)**: `@iiitnr.edu.in` email/password registration, login, Google auth flow, and password reset backed by `bcryptjs` + JWT (`jsonwebtoken`).
-- **Live Digital Campus ID Pass**: Desktop split-glass preview card updating live with selected branch (`CSE`, `DSAI`, `ECE`) and semester (`1–8`).
-- **Forged-Iron Vault Gate (`LoginGateTransition.tsx`)**: `0.85s` GPU-only brushed-iron parting door transition on portal entry (respects `prefers-reduced-motion` and can be replayed from the sidebar).
+---
 
-### 3. Portal Shell, Dual-Horizon Ocean Theme & Aviation HUD (`App.tsx`, `ThemeOceanBackground.tsx`, `Navbar.tsx`, `SidebarDrawer.tsx`)
-- **Dual-Horizon Ocean Tide Background**:
-  - **Day Mode**: Soft sunlit sky, clouds, sun, drifting waves, and swimming fish.
-  - **Night Mode**: Deep `#04070F → #172554` ocean backdrop with twinkling stars, periodic comet, and an aeroplane with blinking port/starboard wing navigation lights.
-- **Aviation HUD Night Lighting**: Port rose (`from-transparent via-rose-500/40`) and starboard emerald (`from-transparent via-emerald-400/40`) 1px edge glows, pulsing anti-collision beacon dots on sidebar admin/logout actions, and white-to-cyan `.cyber-beam` highlights on AI features.
-- **Responsive Navigation**: Desktop pill tabs, slide-out sidebar drawer with live MongoDB status and quick branch/category filters, and a fixed 5-tab mobile bottom bar (`Browse`, `Overview`, `AI Study`, `Ranks`, `Upload`).
-- **Code-Splitting**: Portal views (`Dashboard`, `UploadForm`, `AiStudyHelper`, `LeaderboardView`, `BackendDocs`, `AdminDashboard`) are lazy-loaded with `React.lazy` and `<Suspense>`.
+## Why AcademiaPYQ?
 
-### 4. Resource Archive, Bookmarks & Upvotes (`ResourceBrowser.tsx`, `ResourceCard.tsx`, `UploadForm.tsx`, `UploadModal.tsx`)
-- **Multi-Facet Filtering**: Filter by branch (`CSE`, `DSAI`, `ECE`), category (`PYQ`, `Lecture Notes`, `Lab Manual`), semester (`1–8`), search query, and sort (`latest`, `upvotes`, `oldest`).
-- **Persistent Saved Bookmarks**: Per-user `localStorage` bookmarking (`academia_bookmarks_<voterKey>`) with a live `Saved (N)` filter pill.
-- **1-Per-User Atomic Upvotes**: MongoDB atomic upvote tracking preventing duplicate votes per user.
-- **Direct Upload & Viewing**: Upload physical files via `multer` (up to `50 MB` stored in `/uploads`) or external links, with browser view (`/api/resources/:id/view`) and download (`/api/resources/:id/download`) endpoints.
+Before mid-sem and end-sem exams, students typically hunt across WhatsApp groups and shared drives for old question papers, solutions, and lab manuals. **AcademiaPYQ** centralizes all academic materials by branch and semester while encouraging active learning:
 
-### 5. Gemini AI Study Concierge & 5-Min AI Quizzes (`AiStudyHelper.tsx`, `QuizModal.tsx`, `server/routes/aiRoutes.ts`)
-- **Smart AI Academic Concierge**: Powered by `@google/genai` (`GEMINI_API_KEY`) with automatic offline fallback, markdown rendering (`react-markdown`), follow-up prompts, and live matching PYQs/notes pulled from MongoDB.
-- **5-Min AI Quiz Modal**: Generates 5-question MCQs from resource PDFs (`pdf-parse`) or metadata via `POST /api/resources/:id/quiz`, awarding `+10` leaderboard points for scores of `4/5` or higher.
+- **Students** automatically see resources for their own semester, can bookmark/save papers offline, ask doubts, and unlock bonus study packs by solving AI-generated brain challenges.
+- **Contributors** earn leaderboard points and badges for uploading verified PYQs, answering peer doubts, and completing daily quizzes.
+- **Administrators** have a secret-key-protected dashboard to moderate uploads, approve UPI Pro requests, and manage portal health.
 
-### 6. Leaderboard & Admin Moderation (`LeaderboardView.tsx`, `AdminDashboard.tsx`, `RoleSelectionModal.tsx`)
-- **Campus Academic Champions**: Top 3 Gold/Silver/Bronze podium + top 15 rankings filtered by branch (`All`, `CSE`, `DSAI`, `ECE`). Points are earned from uploads (`+50 pts`), peer upvotes (`+2 pts`), and 80%+ AI quizzes (`+10 pts`).
-- **Admin Dashboard**: Secret-key protected (`x-admin-key` / `ADMIN_SECRET_KEY`) portal stats, resource moderation/deletion, and default demonstration seed restoration.
-- **API & System Docs (`BackendDocs.tsx`)**: Built-in endpoint inspector powered by `/api/status` and `/api/health`.
+---
+
+## Key Features at a Glance
+
+| Module | What It Does |
+| :--- | :--- |
+| **PYQ & Notes Vault** | Browse, search, and filter PYQs, Lecture Notes, Lab Manuals, and Syllabi by **Branch**, **Semester (1–8)**, **Subject Code**, and **Access Tier** (`Free`, `Game Unlocks`, `Pro Vault`). |
+| **Full-Screen Brain Arena (`100dvh`)** | Unlock `PLAY TO UNLOCK` milestone papers by clearing the **3-in-1 Scenario & IQ Gauntlet** (Detective Alibi Clue Cards + Hard Number Series + Paheli/Logic Paradox) within `60s` (`2/3` to unlock, `3/3` for **Perfect Sweep**). |
+| **Branch Challenge Quiz** | `10`-question Gemini AI engineering quiz (`4` Easy, `4` Medium, `2` Hard) tailored to **CSE**, **DSAI**, or **ECE** with syntax-highlighted code snippets and a `2`-run/day IST point cap. |
+| **AI Study Concierge & PDF Quizzer** | Ask subject questions or upload/select a PYQ PDF to generate explanations and 5-minute MCQ practice quizzes using Google Gemini. |
+| **Exam Planner, Daily Quiz & Streaks** | Track Unit 1–5 syllabus completion, play the Daily Mixed Quiz (midnight IST reset), and maintain daily study streaks. |
+| **Pro Vault, QR & Camera Scanner** | Unlock Pro reference books via **Razorpay** or **Direct UPI QR + UTR**, share PYQs via QR codes, and scan handwritten notes. |
+| **Study Circles & Mentorship Q&A** | Real-time Socket.io 1-on-1 DMs and study group chats (with PYQ, AI Quiz, and local file attachments up to `25 MB`), plus senior mentor bookings & Q&A threads. |
+| **Leaderboard & Admin Dashboard** | Branch-filtered campus rankings with masked student emails, plus an `x-admin-key` panel for moderation, UPI approvals, and seed resets. |
+| **Day & Night (Exam) Themes** | Dual-mode UI with frosted-glass cards, responsive mobile bottom navigation, and full `320px`-to-desktop support. |
+
+---
+
+## How the Application Works
+
+1. **Landing & Customization** — Students arrive at an interactive study-room landing page with Day/Exam theme switching and room customization.
+2. **Campus Authentication** — Sign in with an `@iiitnr.edu.in` account (Google OAuth or email/password) or use a signed **Student Pass** guest session.
+3. **Explore & Study** — The main vault auto-filters to the student's current semester. Papers can be viewed in-browser, downloaded, bookmarked, or cached offline.
+4. **Play to Unlock & Compete** — Locked milestone papers open the Full-Screen Brain Arena (`100dvh`). Winning awards leaderboard points (`+15` / `+30` PTS), unlocks the PDF immediately, and updates rankings in real time.
+
+---
+
+## Security, Anti-Cheat & Engineering Highlights
+
+- **Single-Use Server Grading (`QuizRun`):** All AI quiz answers and explanations remain strictly on the server inside a TTL-indexed MongoDB `QuizRun` document (`15`-minute expiry). `POST /api/ai/grade-run` locks `used: true` atomically and caches `gradedResult` so network retries are idempotent and cannot farm points.
+- **Pure-Math Verification:** Gemini-generated number series are verified server-side using pure TypeScript evaluators (`polynomial`, `alternating`, `prime_jump`) without `eval()` or `new Function()`.
+- **Shared AI Question Pool (`CachedQuestionBatch`):** Verified Gemini batches are cached in MongoDB (24h TTL) so high-concurrency exam-night traffic stays fast even if external AI rate limits trigger.
+- **Rate Limiting & Privacy:** `app.set('trust proxy', 1)` with split `express-rate-limit` rules (`8 req/min` on AI generation, `20 req/min` on grading/auth), JWT verification, and masked student emails (`abhinav***@iiitnr.edu.in`) on public leaderboards.
+- **Mobile & PWA Resilience:** `100dvh` full-screen arenas, `env(safe-area-inset-*)` padding, `popstate` back-button exit confirmation, and `window.visualViewport` keyboard offset handling for iOS Safari & Android.
 
 ---
 
 ## Tech Stack
 
 | Layer | Technologies |
-| --- | --- |
-| **Frontend** | React 19, TypeScript 5.8, Vite 6, Tailwind CSS v4 (`@tailwindcss/vite`), Framer Motion (`framer-motion` / `motion`), Lucide React, `react-markdown`, Three.js / `@react-three/fiber` / `@react-three/drei` |
-| **Backend** | Node.js, Express 4, TypeScript (`tsx` in dev, `esbuild` bundle in production) |
-| **Database** | MongoDB with Mongoose 9 |
-| **AI & Docs** | Google Gemini SDK (`@google/genai`), `pdf-parse`, `zod` |
-| **Auth & Files** | `bcryptjs`, `jsonwebtoken`, `multer` |
+| :--- | :--- |
+| **Frontend** | React 19, TypeScript 5.8, Vite 6, Tailwind CSS v4, Framer Motion, Lucide React, `react-markdown`, `socket.io-client` |
+| **Backend** | Node.js, Express 4, Socket.io, `express-rate-limit`, `bcryptjs`, `jsonwebtoken`, `multer` |
+| **Database & AI** | MongoDB + Mongoose 9, Google Gemini SDK (`@google/genai`), `pdf-parse`, `zod` |
 
 ---
 
-## Folder Structure
+## Project Structure
 
 ```text
 Pyqportal/
-├── public/
-│   └── images/                  # Static backgrounds & avatar assets
+├── index.html                           # Mobile viewport & PWA metadata
+├── server.ts                            # Express server, Socket.io, trust proxy & Vite/dist serving
+│
 ├── server/
-│   ├── config/db.ts             # MongoDB Atlas / Mongoose connection
-│   ├── controllers/             # admin, auth, leaderboard, resource, user logic
-│   ├── middleware/adminAuth.ts  # Admin secret key verification middleware
-│   ├── models/                  # Mongoose schemas (Resource.ts, User.ts)
-│   ├── routes/                  # Express API routers
-│   └── utils/                   # Seed document generator & gamification helpers
-├── src/
-│   ├── components/              # UI views, modals, Ocean/Room backdrops, Vault Gate
-│   ├── services/api.ts          # Frontend API client & localStorage bookmark/vote helpers
-│   ├── App.tsx                  # Entry router (Landing -> Auth -> Portal) & lazy views
-│   ├── index.css                # Tailwind v4 setup, Cyber-Beam & ocean/HUD keyframes
-│   ├── main.tsx                 # React root mount
-│   └── types.ts                 # Shared TypeScript interfaces
-├── uploads/                     # Uploaded files & generated HTML study documents
-├── server.ts                    # Express server + Vite dev middleware / dist static serving
-├── package.json                 # Scripts & dependencies
-├── tsconfig.json
-└── vite.config.ts
+│   ├── config/db.ts                     # MongoDB Atlas / Mongoose connection
+│   ├── controllers/                     # Auth, admin, leaderboard, resource & user controllers
+│   ├── data/                            # 30+ branch question banks, gauntlet bank & curriculum
+│   ├── middleware/                      # JWT/guest auth, split rate limiters & admin key guard
+│   ├── models/                          # User, Resource, QuizRun (TTL), CachedQuestionBatch, SocialGraph
+│   ├── routes/                          # Modular Express routers (/api/ai, /api/auth, /api/resources, etc.)
+│   └── utils/                           # Gemini client, pure-math verifier, document generator
+│
+└── src/
+    ├── hooks/useVisualViewportOffset.ts # Virtual keyboard offset hook for mobile chat & arenas
+    ├── data/offlinePracticeBank.ts      # Offline Practice Mode fallback bank (0 PTS)
+    ├── services/api.ts                  # Typed API client, health wake-up ping & guest token helper
+    ├── components/
+    │   ├── arena/                       # FullScreenArenaShell, ScenarioGauntletGame, BranchChallengeGame
+    │   └── ...                          # Dashboard, ResourceBrowser, AiStudyHelper, SocialCircleView, AdminDashboard
+    ├── App.tsx                          # Main portal shell, lazy-loaded views & navigation
+    └── index.css                        # Tailwind v4 theme tokens & safe-area utilities
 ```
 
 ---
 
-## API Endpoints
+## API Overview
 
-| Group | Endpoints |
-| --- | --- |
-| **Health & Status** | `GET /api/health`, `GET /api/status` |
-| **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/google`, `POST /api/auth/reset-password` |
-| **Resources** | `GET /api/resources`, `POST /api/resources`, `GET /api/resources/:id/view`, `GET /api/resources/:id/download`, `PATCH\|POST /api/resources/:id/upvote`, `POST /api/resources/:id/quiz` |
-| **AI Concierge** | `POST /api/ai/ask` |
-| **Leaderboard** | `GET /api/leaderboard`, `POST /api/leaderboard/quiz-score` |
-| **Users** | `GET /api/users`, `POST /api/users` |
-| **Admin** *(requires `x-admin-key`)* | `GET\|POST /api/admin/verify`, `GET /api/admin/stats`, `GET /api/admin/resources`, `DELETE /api/admin/resources/:id`, `POST /api/admin/reset-seeds` |
+| Group | Key Endpoints |
+| :--- | :--- |
+| **Health** | `GET /api/health`, `GET /api/status` |
+| **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/google`, `POST /api/auth/guest-pass` |
+| **Resources** | `GET /api/resources`, `POST /api/resources`, `GET /api/resources/:id/view`, `PATCH /api/resources/:id/upvote` |
+| **AI & Arenas** | `POST /api/ai/ask`, `POST /api/ai/scenario-gauntlet`, `POST /api/ai/branch-quiz`, `POST /api/ai/grade-run`, `/api/arena/*` |
+| **Social & Study** | `/api/social/*`, `/api/circles/*`, `/api/doubts/*`, `/api/mentors/*`, `/api/planner/*`, `/api/quizzes/*`, `/api/daily-quiz/*`, `/api/streak/*` |
+| **Payments & Admin** | `/api/payments/*` (Razorpay & UPI UTR), `/api/leaderboard`, `/api/admin/*` |
 
 ---
 
-## Local Setup & Scripts
+## Local Setup & Running the Project
 
-### Prerequisites
-- **Node.js** (v20+ recommended)
+### 1. Prerequisites
+- **Node.js** `v20+`
 - **MongoDB** connection URI (`MONGODB_URI`)
+- **Google Gemini API Key** (`GEMINI_API_KEY`) *(optional — falls back cleanly to local curated banks if omitted)*
 
-### Environment Variables
-Create a `.env` file in the project root:
+### 2. Environment Variables
 
-```env
-MONGODB_URI=your_mongodb_connection_string
-GEMINI_API_KEY=your_gemini_api_key
-JWT_SECRET=your_jwt_secret
-ADMIN_SECRET_KEY=academia-admin-secret-2026
-PORT=3000
-```
+Copy `.env.example` to `.env`:
 
-> **Note:** `MONGODB_URI` is required on startup (`server/config/db.ts`). If `GEMINI_API_KEY` is omitted, the AI concierge falls back to its built-in offline academic response.
+| Variable | Purpose |
+| :--- | :--- |
+| `PORT` | Server port (defaults to `3000`) |
+| `MONGODB_URI` | MongoDB Atlas or local connection string |
+| `JWT_SECRET` | Secret key for `@iiitnr.edu.in` & Student Pass guest JWTs |
+| `GEMINI_API_KEY` | Server-side Google Gemini API key |
+| `GEMINI_MODEL` | Optional model override (defaults to `gemini-3.5-flash-lite`) |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth Client ID for `@iiitnr.edu.in` login |
+| `CLIENT_URL` / `CORS_ORIGIN` | Frontend origin URL(s) for CORS |
+| `ADMIN_SECRET_KEY` | Secret key for Admin Dashboard access (`x-admin-key`) |
+| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Optional Razorpay keys for Pro checkout |
+| `MERCHANT_UPI_ID` / `MERCHANT_NAME` | Direct UPI ID & display name for QR/UTR payments |
 
-### Install & Run
+### 3. Install & Run
 
 ```bash
-# 1. Install dependencies
+# Install dependencies
 npm install
 
-# 2. Start full-stack dev server (Express + Vite HMR on port 3000)
+# (Optional) Seed sample users, resources, planner & study groups
+npm run seed
+
+# Start full-stack development server (Express + Socket.io + Vite HMR)
 npm run dev
 
-# 3. Type-check
-npm run lint
+# Type-check TypeScript
+npx tsc --noEmit
 
-# 4. Build frontend & server bundle (dist/ and dist/server.cjs)
+# Build for production (outputs dist/ client + dist/server.cjs)
 npm run build
 
-# 5. Run production server
+# Run production server
 npm start
 ```
+
+### 4. Optional: Packaging as an Android APK (Capacitor)
+
+```bash
+npm run build
+npx cap init AcademiaPYQ com.iiitnr.academiapyq --web-dir=dist
+npx cap add android
+npx cap sync android
+npx cap open android
+```
+
+---
+
+## Creators & Team
+
+- **Lead Creator:** Anurag Dewangan (`anuragdewangan06@gmail.com`)
+- **Team Members:**
+  - Sudeeshna
+  - Abhinav Kanwar
+  - Dimple Stylee
+  - Pavani Yadav
