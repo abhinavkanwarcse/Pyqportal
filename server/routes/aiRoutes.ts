@@ -1,10 +1,35 @@
 import { Router, Request, Response } from 'express';
-import { GoogleGenAI } from '@google/genai';
+import fs from 'fs';
+import path from 'path';
+import multer from 'multer';
+import { GoogleGenAI, Type } from '@google/genai';
+import crypto from 'crypto';
+import * as pdfParseModule from 'pdf-parse';
+import {
+  generateWithGeminiFallback,
+} from '../utils/geminiClient.js';
 import { findRelevantResources } from '../controllers/resourceController.js';
+import { Resource } from '../models/Resource.js';
+import { isDBConnected } from '../config/db.js';
+import {
+  requireAuthOrGuest,
+  aiGenerationLimiter,
+  gradingAndAuthLimiter,
+} from '../middleware/authAndRateLimit.js';
+import {
+  handleScenarioGauntlet,
+  handleBranchQuiz,
+  handleGradeRun,
+} from './aiArenaHandlers.js';
+
+const pdfParse = (pdfParseModule as any).default || pdfParseModule;
 
 const router = Router();
+const memoryUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
 
-// Lazy initialization of Gemini SDK
 let aiClient: GoogleGenAI | null = null;
 
 function getAiClient(): GoogleGenAI {
@@ -13,17 +38,53 @@ function getAiClient(): GoogleGenAI {
     if (!apiKey) {
       throw new Error('GEMINI_API_KEY environment variable is not configured');
     }
-    aiClient = new GoogleGenAI({
-      apiKey,
-    });
+    aiClient = new GoogleGenAI({ apiKey });
   }
   return aiClient;
 }
 
-/**
- * Generate intelligent follow-up suggestions based on query
- */
-function getSuggestedFollowUps(query: string, mode: string): string[] {
+async function extractTextFromBuffer(buffer: Buffer, fileNameOrUrl: string): Promise<string> {
+  const lower = fileNameOrUrl.toLowerCase();
+  try {
+    if (lower.endsWith('.pdf')) {
+      const parsed = await pdfParse(buffer);
+      return (parsed?.text || '').replace(/\s+/g, ' ').trim().slice(0, 9000);
+    }
+    const raw = buffer.toString('utf-8');
+    if (lower.endsWith('.html') || lower.endsWith('.htm')) {
+      return raw.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 9000);
+    }
+    return raw.trim().slice(0, 9000);
+  } catch {
+    return '';
+  }
+}
+
+async function extractResourceTextById(resourceId: string): Promise<{ title: string; text: string } | null> {
+  if (!resourceId || !isDBConnected()) return null;
+  try {
+    const doc = await Resource.findById(resourceId).lean();
+    if (!doc) return null;
+    const fileUrl = doc.fileUrl || '';
+    if (fileUrl.startsWith('/uploads/')) {
+      const rel = fileUrl.replace(/^\/uploads\//, '');
+      const fullPath = path.join(process.cwd(), 'uploads', rel);
+      if (fs.existsSync(fullPath)) {
+        const buf = fs.readFileSync(fullPath);
+        const text = await extractTextFromBuffer(buf, fullPath);
+        return { title: doc.title, text };
+      }
+    }
+    return {
+      title: doc.title,
+      text: `Title: ${doc.title}\nSubject Code: ${doc.subjectCode || 'N/A'}\nBranch: ${doc.branch}\nSemester: ${doc.semester}\nCategory: ${doc.category}`,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function getSuggestedFollowUps(query: string): string[] {
   const q = query.toLowerCase();
   if (q.includes('dijkstra') || q.includes('graph') || q.includes('algorithm')) {
     return [
@@ -46,27 +107,43 @@ function getSuggestedFollowUps(query: string, mode: string): string[] {
       'Difference between Conflict and View Serializability',
     ];
   }
-  if (q.includes('master theorem') || q.includes('recurrence')) {
-    return [
-      'Solve T(n) = 3T(n/4) + n log n with case analysis',
-      'When does Master Theorem fail?',
-      'Show recursion tree method comparison',
-    ];
-  }
   return [
-    'Show a solved 10-mark university question',
-    'Summarize into 3 high-yield exam bullet points',
-    'Common mistakes students make in exams on this',
+    'Explain this step-by-step with an example',
+    'Generate 3 practice questions with solutions',
+    'Summarize into quick revision bullet points',
   ];
+}
+
+function buildSystemInstruction(hasDocumentContext: boolean, isGeneralChat: boolean): string {
+  if (isGeneralChat && !hasDocumentContext) {
+    return `You are Gemini, a helpful, intelligent, and friendly AI assistant.
+Respond naturally and conversationally, just like Google Gemini:
+- Give direct, well-structured, accurate answers for any question: coding, debugging, math, science, writing, brainstorming, or general knowledge.
+- Remember and build on earlier turns in the conversation naturally.
+- Use clean Markdown formatting (headings, bullet points, tables, and fenced code blocks with language tags) and standard LaTeX math ($...$ / $$...$$) where helpful.`;
+  }
+  return `You are Gemini inside AcademiaPYQ, a helpful AI study assistant and Resource Analyzer.
+- Explain concepts clearly, solve problems step-by-step, and analyze attached documents/PYQs accurately.
+- Use clean Markdown formatting (headings, bullet points, tables, and fenced code blocks) and standard LaTeX math ($...$ / $$...$$).
+${hasDocumentContext ? '- Ground your analysis directly in the attached document content.' : ''}`;
 }
 
 /**
  * @route   POST /api/ai/ask
- * @desc    Intelligent Academic Concierge: Explains concepts and queries matching study resources & PYQs
+ * @desc    General ChatGPT/Gemini-style Assistant + Repository Resource Analyzer
  */
 router.post('/ask', async (req: Request, res: Response) => {
   try {
-    const { question, subjectCode, topic, semester, branch, mode = 'explain' } = req.body;
+    const {
+      question,
+      subjectCode,
+      topic,
+      semester,
+      branch,
+      mode = 'explain',
+      history = [],
+      resourceId = '',
+    } = req.body;
 
     if (!question || !question.trim()) {
       res.status(400).json({
@@ -77,102 +154,98 @@ router.post('/ask', async (req: Request, res: Response) => {
     }
 
     const cleanQuestion = question.trim();
-
-    // 1. Automatically query the resource database for matching PYQs, notes, or lab manuals
+    const isGeneralChat = mode === 'general';
     const searchQuery = `${cleanQuestion} ${topic || ''} ${subjectCode || ''}`;
-    const matchingResources = await findRelevantResources({
-      query: searchQuery,
-      semester: semester ? Number(semester) : undefined,
-      branch: branch || undefined,
-      limit: 3,
-    });
+    const matchingResources = isGeneralChat
+      ? []
+      : await findRelevantResources({
+          query: searchQuery,
+          semester: semester ? Number(semester) : undefined,
+          branch: branch || undefined,
+          limit: 3,
+        });
 
-    // 2. Prepare context summary of matching resources for Gemini
-    const resourcesContext = matchingResources.length > 0
-      ? matchingResources
-          .map(
-            (r, idx) =>
-              `[Resource ${idx + 1}] "${r.title}" (Category: ${r.category}, Semester: ${r.semester}${
-                r.year ? `, Year: ${r.year}` : ''
-              })`
-          )
-          .join('\n')
-      : 'No exact database match; provide general university syllabus guidance.';
+    const analyzedResource = resourceId ? await extractResourceTextById(String(resourceId)) : null;
 
-    // 3. System prompt tailored for engineering and university exams
-    const systemInstruction = `You are an expert university professor and smart academic concierge for college students.
-Your goal is to provide concise, high-scoring, and exam-oriented answers for university exams and Previous Year Questions (PYQs).
-You are connected to the university's academic repository.
+    const resourcesContext =
+      matchingResources.length > 0
+        ? matchingResources
+            .map(
+              (r, idx) =>
+                `[Resource ${idx + 1}] "${r.title}" (Category: ${r.category}, Semester: ${r.semester}${
+                  r.year ? `, Year: ${r.year}` : ''
+                })`
+            )
+            .join('\n')
+        : 'No exact database match.';
 
-Guidelines:
-1. Provide a crisp Definition & Core Theory (2-3 concise paragraphs, high-yield bullet points).
-2. Include Formulas, Derivations, or Pseudocode/Algorithms where relevant.
-3. Note 1 key Exam Pitfall or tip that professors look for when grading 10-mark questions.
-4. If relevant resources were found in the database, briefly reference them by title (e.g., "I've linked the 2024 Solved PYQ below so you can practice actual exam problems").
-5. Keep explanations structured, scannable, and encouraging. Use Markdown headings and bold text.`;
+    const historyTurns = Array.isArray(history)
+      ? history
+          .slice(-12)
+          .filter((m: any) => m && typeof m.text === 'string' && m.text.trim())
+          .map((m: any) => ({
+            role: m.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: m.text.trim().slice(0, 2000) }],
+          }))
+      : [];
 
-    let userPrompt = `Student Doubt / Topic: ${cleanQuestion}\n`;
-    if (subjectCode) userPrompt += `Subject: ${subjectCode}\n`;
-    if (topic) userPrompt += `Module/Topic: ${topic}\n`;
-    userPrompt += `\nMatching University Resources in Portal Database:\n${resourcesContext}\n`;
-
-    if (mode === 'pyq_predictor') {
-      userPrompt += `\nPlease provide a predicted 10-mark university question with marking scheme and model solution points.`;
-    } else if (mode === 'quick_revision') {
-      userPrompt += `\nPlease provide an ultra-dense 5-minute revision sheet for last-minute exam prep.`;
+    let currentTurnText = '';
+    if (analyzedResource) {
+      currentTurnText += `Attached Resource ("${analyzedResource.title}"):\n"""\n${analyzedResource.text}\n"""\n\n`;
+    }
+    currentTurnText += cleanQuestion;
+    if (!isGeneralChat) {
+      if (subjectCode) currentTurnText += `\n[Subject: ${subjectCode}]`;
+      if (topic) currentTurnText += `\n[Topic: ${topic}]`;
+      if (matchingResources.length > 0 && mode === 'explain') {
+        currentTurnText += `\n\nMatching Portal Resources:\n${resourcesContext}`;
+      }
+      if (mode === 'analyze') {
+        currentTurnText += `\n\n(Mode: Resource Analyzer — summarize key concepts, extract formulas/questions, and answer based on the attached resource.)`;
+      } else if (mode === 'pyq_predictor') {
+        currentTurnText += `\n\n(Mode: PYQ Predictor — provide predicted university exam questions with marking scheme and model solution points.)`;
+      } else if (mode === 'quick_revision') {
+        currentTurnText += `\n\n(Mode: Quick Revision — provide an ultra-dense 5-minute revision sheet.)`;
+      }
     }
 
-    const followUps = getSuggestedFollowUps(cleanQuestion, mode);
+    const contents = [
+      ...historyTurns,
+      { role: 'user', parts: [{ text: currentTurnText }] },
+    ];
+
+    const followUps = getSuggestedFollowUps(cleanQuestion);
 
     try {
       const ai = getAiClient();
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: userPrompt,
+      const { response, modelUsed } = await generateWithGeminiFallback(ai, {
+        contents,
         config: {
-          systemInstruction,
-          temperature: 0.3,
+          systemInstruction: buildSystemInstruction(Boolean(analyzedResource), isGeneralChat),
+          temperature: isGeneralChat ? 0.65 : 0.45,
         },
       });
 
-      const responseText = response.text || 'No response generated.';
-
       res.status(200).json({
         success: true,
-        answer: responseText,
-        model: 'gemini-2.5-flash',
+        answer: response.text || 'No response generated.',
+        model: modelUsed,
         matchingResources,
         suggestedFollowUps: followUps,
       });
     } catch (apiError: any) {
       console.warn('[Gemini API Fallback]', apiError.message);
-
-      // Intelligent Offline Fallback with detailed academic solution + attached real resources
-      const fallbackAnswer = `### Academic Exam Solution & Study Guide
-
-**Topic:** ${cleanQuestion}
-
-#### 1. Core Concept Overview
-In university examinations, this topic tests fundamental operational mechanics, edge-case handling, and algorithmic complexity.
-
-#### 2. Essential High-Scoring Points
-- **Core Principles:** Always state the primary objective and prerequisites before writing formulas or code.
-- **Formulas & Boundary Conditions:** State initial and termination conditions clearly (e.g., base cases in recurrences, null pointers in data structures, frame bounds in memory management).
-- **Exam Diagram:** In 10-mark questions, sketching a clear state diagram or architecture block yields up to **40% of the allocated marks**.
-
-#### 3. Immediate Practice
-I have queried the portal database and pulled matching past-year questions and lecture notes for you below. Click **"Open Resource"** to review the exact past questions asked by examiners.`;
+      const fallbackAnswer = `### AI Study Response (Offline Fallback)\n\n**Prompt:** ${cleanQuestion}\n\n- Configure \`GEMINI_API_KEY\` in \`.env\` for live Gemini 3.5 / 2.5 responses.\n- Meanwhile, check the attached portal resources below for direct PYQs and notes.`;
 
       res.status(200).json({
         success: true,
         answer: fallbackAnswer,
-        model: 'offline-academic-concierge',
+        model: 'offline-fallback',
         matchingResources,
         suggestedFollowUps: followUps,
       });
     }
   } catch (error: any) {
-    console.error('Error in AI assistant route:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to process AI request',
@@ -180,5 +253,88 @@ I have queried the portal database and pulled matching past-year questions and l
     });
   }
 });
+
+/**
+ * @route   POST /api/ai/analyze-file
+ * @desc    Upload any PDF, TXT, MD, or Code file and analyze/solve it with Gemini
+ */
+router.post('/analyze-file', memoryUpload.single('file'), async (req: Request, res: Response) => {
+  try {
+    const file = req.file;
+    const question = String(req.body?.question || 'Analyze this file, summarize key topics, and solve any questions inside it.').trim();
+    const historyRaw = req.body?.history;
+    let history: any[] = [];
+    if (typeof historyRaw === 'string') {
+      try {
+        history = JSON.parse(historyRaw);
+      } catch {
+        history = [];
+      }
+    }
+
+    if (!file) {
+      res.status(400).json({ success: false, message: 'Please attach a file to analyze.' });
+      return;
+    }
+
+    const extractedText = await extractTextFromBuffer(file.buffer, file.originalname);
+    const recentHistory = Array.isArray(history)
+      ? history
+          .slice(-6)
+          .filter((m: any) => m && typeof m.text === 'string')
+          .map((m: any) => `${m.role === 'user' ? 'User' : 'Assistant'}: ${m.text.slice(0, 600)}`)
+          .join('\n')
+      : '';
+
+    const prompt = `${recentHistory ? `Conversation History:\n${recentHistory}\n\n` : ''}Uploaded File ("${file.originalname}"):\n"""\n${extractedText || '(No readable text extracted from file)'}\n"""\n\nUser Request: ${question}`;
+
+    try {
+      const ai = getAiClient();
+      const { response, modelUsed } = await generateWithGeminiFallback(ai, {
+        contents: prompt,
+        config: {
+          systemInstruction: buildSystemInstruction(true, false),
+          temperature: 0.4,
+        },
+      });
+
+      res.status(200).json({
+        success: true,
+        answer: response.text || 'No analysis generated.',
+        model: modelUsed,
+        fileName: file.originalname,
+        suggestedFollowUps: [
+          'Generate 5 practice MCQs from this file',
+          'Extract all key formulas and definitions',
+          'Solve the hardest question in this document step-by-step',
+        ],
+      });
+    } catch (apiError: any) {
+      console.warn('[Gemini File Analyze Fallback]', apiError.message);
+      res.status(200).json({
+        success: true,
+        answer: `### Extracted Preview from \`${file.originalname}\`\n\n${extractedText.slice(0, 1200) || 'No text extracted.'}\n\n*(Add \`GEMINI_API_KEY\` in \`.env\` for full Gemini AI analysis.)*`,
+        model: 'offline-fallback',
+        fileName: file.originalname,
+        suggestedFollowUps: ['Summarize key points', 'Explain main concepts'],
+      });
+    }
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to analyze uploaded file',
+      error: error.message,
+    });
+  }
+});
+
+/**
+ * @route   POST /api/ai/scenario-gauntlet
+ * @route   POST /api/ai/branch-quiz
+ * @route   POST /api/ai/grade-run
+ */
+router.post('/scenario-gauntlet', requireAuthOrGuest, aiGenerationLimiter, handleScenarioGauntlet);
+router.post('/branch-quiz', requireAuthOrGuest, aiGenerationLimiter, handleBranchQuiz);
+router.post('/grade-run', requireAuthOrGuest, gradingAndAuthLimiter, handleGradeRun);
 
 export default router;
