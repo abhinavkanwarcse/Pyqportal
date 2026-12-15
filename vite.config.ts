@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import fs from "fs";
 import path from "path";
 import { defineConfig, Plugin } from "vite";
+import { VitePWA } from "vite-plugin-pwa";
 
 // LINT.IfChange(aistudio_media_plugin)
 function aistudioMediaPlugin(): Plugin {
@@ -66,7 +67,42 @@ function aistudioMediaPlugin(): Plugin {
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss(), aistudioMediaPlugin()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      aistudioMediaPlugin(),
+      VitePWA({
+        registerType: "autoUpdate",
+        manifestFilename: "manifest.webmanifest",
+        includeAssets: ["images/campus-pass-avatar.png"],
+        manifest: {
+          name: "AcademiaPYQ — IIIT Naya Raipur",
+          short_name: "AcademiaPYQ",
+          description:
+            "IIIT-NR PYQ Repository, AI Study Helper, Brain Games & Study Circle",
+          theme_color: "#090D16",
+          background_color: "#090D16",
+          display: "standalone",
+          start_url: "/",
+          icons: [
+            {
+              src: "/images/campus-pass-avatar.png",
+              sizes: "192x192",
+              type: "image/png",
+            },
+            {
+              src: "/images/campus-pass-avatar.png",
+              sizes: "512x512",
+              type: "image/png",
+            },
+          ],
+        },
+        workbox: {
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          globPatterns: ["**/*.{js,css,html,ico,png,svg,jpg}"],
+        },
+      }),
+    ],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "."),

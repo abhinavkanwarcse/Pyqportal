@@ -1,6 +1,23 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@layer utilities {
+  .h-dvh {
+    height: 100vh;
+    height: 100dvh;
+  }
+  .min-h-dvh {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
 /* =========================================================
    AcademiaPYQ Theme Tokens (Day Mode Default + Exam Mode)
    ========================================================= */
@@ -661,5 +678,28 @@ html[data-transitioning="to-day"]::view-transition-new(root) {
   .dark input::placeholder,
   .dark textarea::placeholder {
     color: #94A3B8;
+  }
+}
+
+/* Mobile-First Zero Horizontal Overflow, Scrollbar Hide & Auto-Zoom Prevention */
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }
