@@ -461,6 +461,25 @@ export async function deleteAdminResource(
   return result;
 }
 
+export async function updateAdminResourceAccessTier(
+  id: string,
+  accessTier: 'free' | 'milestone' | 'pro',
+  adminKey: string = DEFAULT_ADMIN_KEY
+): Promise<ResourceDoc> {
+  const response = await apiFetch(`/admin/resources/${encodeURIComponent(id)}/access-tier`, {
+    method: 'PATCH',
+    headers: {
+      'x-admin-key': adminKey,
+    },
+    body: JSON.stringify({ accessTier }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.success || !result.data) {
+    throw new Error(result.message || 'Failed to update resource access tier');
+  }
+  return result.data as ResourceDoc;
+}
+
 /**
  * Reset and restore demonstration repository seeds
  */

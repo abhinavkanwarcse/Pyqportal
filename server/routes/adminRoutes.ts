@@ -6,6 +6,7 @@ import {
   deleteAdminResource,
   resetDefaultSeeds,
   verifyAdminKey,
+  updateAdminResourceAccessTier,
 } from '../controllers/adminController.js';
 import {
   listAdminPaymentRequests,
@@ -43,6 +44,7 @@ router.get('/resources', getAdminResources);
  * @desc    Delete obsolete, spam, or duplicate resource by ID
  */
 router.delete('/resources/:id', deleteAdminResource);
+router.patch('/resources/:id/access-tier', updateAdminResourceAccessTier);
 
 /**
  * @route   POST /api/admin/reset-seeds

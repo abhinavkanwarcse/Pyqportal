@@ -626,6 +626,16 @@ export function deleteInMemoryResourceById(id: string): boolean {
   return inMemoryResources.length < initialLength;
 }
 
+export function updateInMemoryResourceAccessTier(
+  id: string,
+  accessTier: 'free' | 'milestone' | 'pro'
+) {
+  const target = inMemoryResources.find((r) => r._id === id);
+  if (!target) return null;
+  target.accessTier = accessTier;
+  return target;
+}
+
 export function resetInMemoryResourcesList(): void {
   inMemoryResources = [...INITIAL_SEED_RESOURCES];
 }

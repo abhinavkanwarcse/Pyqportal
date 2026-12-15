@@ -26,7 +26,7 @@ import {
   ArrowRight,
   LogOut,
 } from 'lucide-react';
-import { ResourceDoc, AdminStats, ResourceCategory } from '../types.js';
+import { ResourceDoc, AdminStats, ResourceCategory, AccessTier } from '../types.js';
 import {
   getAdminStats,
   getAdminResources,
@@ -36,6 +36,7 @@ import {
   getResourceFileUrl,
   getAdminPaymentRequests,
   PaymentRequestDoc,
+  updateAdminResourceAccessTier,
 } from '../services/api.js';
 import { AdminPaymentsPanel } from './AdminPaymentsPanel.js';
 
@@ -85,7 +86,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   // Deletion Confirmation Modal State
   const [resourceToDelete, setResourceToDelete] = useState<ResourceDoc | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [updatingTierId, setUpdatingTierId] = useState<string | null>(null);
   const [paymentRequests, setPaymentRequests] = useState<PaymentRequestDoc[]>([]);
+
+  const handleAccessTierChange = async (res: ResourceDoc, nextTier: AccessTier) => {
+    if ((res.accessTier || 'free') === nextTier || updatingTierId === res._id) return;
+    setUpdatingTierId(res._id);
+    try {
+      const updated = await updateAdminResourceAccessTier(res._id, nextTier, adminKey);
+      setResources((prev) =>
+        prev.map((item) =>
+          item._id === res._id ? { ...item, accessTier: updated.accessTier || nextTier } : item
+        )
+      );
+      const label =
+        nextTier === 'free' ? 'Free' : nextTier === 'milestone' ? 'Game Lock' : 'Pro Lock';
+      setNotification({
+        type: 'success',
+        message: `"${res.title}" is now set to ${label}.`,
+      });
+      onResourceDeleted?.();
+    } catch (err: any) {
+      setNotification({
+        type: 'error',
+        message: err?.message || 'Failed to update access tier.',
+      });
+    } finally {
+      setUpdatingTierId(null);
+    }
+  };
 
   // Fetch Dashboard Stats & Resources
   const loadDashboardData = useCallback(async () => {
@@ -771,6 +800,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <th className="px-4 py-3.5">Category</th>
                   <th className="px-3 py-3.5">Semester</th>
                   <th className="px-4 py-3.5">Course Type</th>
+                  <th className="px-3 py-3.5">Access Control</th>
                   <th className="px-3 py-3.5">Upvotes</th>
                   <th className="px-4 py-3.5">Added Date</th>
                   <th className="px-5 py-3.5 text-right">Actions</th>
@@ -826,6 +856,36 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <span className="text-slate-600 text-[11px] font-medium">
                           {res.courseType || 'Core Theory'}
                         </span>
+                      </td>
+
+                      {/* Access Control (Free | Game Lock | Pro Lock) */}
+                      <td className="px-3 py-4 whitespace-nowrap">
+                        <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                          {(
+                            [
+                              { key: 'free', label: 'Free', active: 'bg-emerald-600 text-white' },
+                              { key: 'milestone', label: 'Game', active: 'bg-indigo-600 text-white' },
+                              { key: 'pro', label: 'Pro', active: 'bg-amber-500 text-slate-950' },
+                            ] as const
+                          ).map((tier) => {
+                            const currentTier = res.accessTier || 'free';
+                            const isActive = currentTier === tier.key;
+                            return (
+                              <button
+                                key={tier.key}
+                                type="button"
+                                disabled={updatingTierId === res._id}
+                                onClick={() => void handleAccessTierChange(res, tier.key)}
+                                className={`px-2 py-1 rounded-md text-[10px] font-bold transition cursor-pointer disabled:opacity-50 ${
+                                  isActive ? `${tier.active} shadow-xs` : 'text-slate-600 hover:text-slate-900'
+                                }`}
+                                title={`Set ${res.title} to ${tier.label}`}
+                              >
+                                {tier.label}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </td>
 
                       {/* Upvotes */}

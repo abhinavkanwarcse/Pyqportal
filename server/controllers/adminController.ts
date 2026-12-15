@@ -9,6 +9,7 @@ import {
   getInMemoryResourcesList,
   deleteInMemoryResourceById,
   resetInMemoryResourcesList,
+  updateInMemoryResourceAccessTier,
 } from './resourceController.js';
 import { ensureSeedDocumentsExist } from '../utils/documentGenerator.js';
 
@@ -302,4 +303,51 @@ export async function verifyAdminKey(_req: Request, res: Response): Promise<void
     message: 'Admin Secret Key verified successfully.',
     role: 'admin',
   });
+}
+
+/**
+ * @desc    Update Resource Access Tier (free | milestone | pro)
+ * @route   PATCH /api/admin/resources/:id/access-tier
+ * @access  Private (Admin Secret Key Required)
+ */
+export async function updateAdminResourceAccessTier(req: Request, res: Response): Promise<void> {
+  try {
+    const id = String(req.params.id || '').trim();
+    const rawTier = String(req.body?.accessTier || '').trim().toLowerCase();
+    if (!['free', 'milestone', 'pro'].includes(rawTier)) {
+      res.status(400).json({
+        success: false,
+        message: "accessTier must be 'free', 'milestone', or 'pro'.",
+      });
+      return;
+    }
+    const accessTier = rawTier as 'free' | 'milestone' | 'pro';
+
+    if (isDBConnected() && mongoose.Types.ObjectId.isValid(id)) {
+      const updated = await Resource.findByIdAndUpdate(
+        id,
+        { $set: { accessTier } },
+        { new: true }
+      ).lean();
+      if (!updated) {
+        res.status(404).json({ success: false, message: 'Resource not found' });
+        return;
+      }
+      res.status(200).json({ success: true, data: updated });
+      return;
+    }
+
+    const memUpdated = updateInMemoryResourceAccessTier(id, accessTier);
+    if (!memUpdated) {
+      res.status(404).json({ success: false, message: 'Resource not found' });
+      return;
+    }
+    res.status(200).json({ success: true, data: memUpdated });
+  } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: 'Failed to update resource access tier',
+      error: error.message,
+    });
+  }
 }
