@@ -179,9 +179,8 @@ npx cap open android
 
 ## Creators & Team
 
-- **Lead Creator:** Anurag Dewangan (`anuragdewangan06@gmail.com`)
+- **Lead Creator:** Anurag Dewangan & - Abhinav Kanwar
 - **Team Members:**
   - Sudeeshna
-  - Abhinav Kanwar
   - Dimple Stylee
   - Pavani Yadav
