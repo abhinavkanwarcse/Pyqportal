@@ -42,9 +42,9 @@ Before mid-sem and end-sem exams, students typically hunt across WhatsApp groups
 | **Branch Challenge Quiz** | `10`-question Gemini AI engineering quiz (`4` Easy, `4` Medium, `2` Hard) tailored to **CSE**, **DSAI**, or **ECE** with syntax-highlighted code snippets and a `2`-run/day IST point cap. |
 | **AI Study Concierge & PDF Quizzer** | Ask subject questions or upload/select a PYQ PDF to generate explanations and 5-minute MCQ practice quizzes using Google Gemini. |
 | **Exam Planner, Daily Quiz & Streaks** | Track Unit 1–5 syllabus completion, play the Daily Mixed Quiz (midnight IST reset), and maintain daily study streaks. |
-| **Pro Vault, QR & Camera Scanner** | Unlock Pro reference books via **Razorpay** or **Direct UPI QR + UTR**, share PYQs via QR codes, and scan handwritten notes. |
+| **Pro Vault, Direct UPI & Scanner** | Unlock Pro reference books via zero-fee **Full-Screen Direct UPI QR + 12-Digit UTR** checkout (`PaymentCheckoutSheet`), share PYQs via QR codes, and scan handwritten notes. |
 | **Study Circles & Mentorship Q&A** | Real-time Socket.io 1-on-1 DMs and study group chats (with PYQ, AI Quiz, and local file attachments up to `25 MB`), plus senior mentor bookings & Q&A threads. |
-| **Leaderboard & Admin Dashboard** | Branch-filtered campus rankings with masked student emails, plus an `x-admin-key` panel for moderation, UPI approvals, and seed resets. |
+| **Year/Branch Leaderboard & Admin Panel** | **Year-wise (`1st Year`–`4th Year`)** and **Branch-wise** campus rankings with masked student emails, plus an `ADMIN_SECRET_KEY` dashboard to toggle any resource (`Free` / `Game Lock` / `Pro Lock`), approve UTR payments, and moderate uploads. |
 | **Day & Night (Exam) Themes** | Dual-mode UI with frosted-glass cards, responsive mobile bottom navigation, and full `320px`-to-desktop support. |
 
 ---
@@ -116,7 +116,7 @@ Pyqportal/
 | **Resources** | `GET /api/resources`, `POST /api/resources`, `GET /api/resources/:id/view`, `PATCH /api/resources/:id/upvote` |
 | **AI & Arenas** | `POST /api/ai/ask`, `POST /api/ai/scenario-gauntlet`, `POST /api/ai/branch-quiz`, `POST /api/ai/grade-run`, `/api/arena/*` |
 | **Social & Study** | `/api/social/*`, `/api/circles/*`, `/api/doubts/*`, `/api/mentors/*`, `/api/planner/*`, `/api/quizzes/*`, `/api/daily-quiz/*`, `/api/streak/*` |
-| **Payments & Admin** | `/api/payments/*` (Razorpay & UPI UTR), `/api/leaderboard`, `/api/admin/*` |
+| **Payments & Admin** | `/api/payments/*` (`upi-config`, `submit-request`, `my-requests`), `/api/leaderboard`, `/api/admin/*` (`payments`, `resources/:id/access-tier`, `stats`) |
 
 ---
 
@@ -141,8 +141,7 @@ Copy `.env.example` to `.env`:
 | `VITE_GOOGLE_CLIENT_ID` | Google OAuth Client ID for `@iiitnr.edu.in` login |
 | `CLIENT_URL` / `CORS_ORIGIN` | Frontend origin URL(s) for CORS |
 | `ADMIN_SECRET_KEY` | Secret key for Admin Dashboard access (`x-admin-key`) |
-| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Optional Razorpay keys for Pro checkout |
-| `MERCHANT_UPI_ID` / `MERCHANT_NAME` | Direct UPI ID & display name for QR/UTR payments |
+| `ADMIN_UPI_ID` / `MERCHANT_NAME` | Direct Campus UPI VPA & display name for QR/UTR payments |
 
 ### 3. Install & Run
 
