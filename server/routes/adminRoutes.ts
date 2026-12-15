@@ -7,6 +7,10 @@ import {
   resetDefaultSeeds,
   verifyAdminKey,
 } from '../controllers/adminController.js';
+import {
+  listAdminPaymentRequests,
+  reviewAdminPaymentRequest,
+} from './payments.js';
 
 const router = Router();
 
@@ -25,6 +29,8 @@ router.get('/verify', verifyAdminKey);
  * @desc    Fetch portal metrics (PYQ counts, upvotes, category distribution)
  */
 router.get('/stats', getAdminStats);
+router.get('/payments', listAdminPaymentRequests);
+router.patch('/payments/:requestId', reviewAdminPaymentRequest);
 
 /**
  * @route   GET /api/admin/resources
