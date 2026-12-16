@@ -30,12 +30,12 @@ export const LeaderboardView: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchBoard = async (branch: string) => {
+  const fetchBoard = async (branch: string, year: string = yearFilter) => {
     setLoading(true);
     setError(null);
     try {
       const [allTimeData, dailyData] = await Promise.all([
-        getLeaderboard(branch),
+        getLeaderboard(branch, year),
         getDailyQuizLeaderboard().catch(() => ({
           dateKey: new Date().toISOString().slice(0, 10),
           countdownSeconds: 0,
@@ -76,8 +76,8 @@ export const LeaderboardView: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    fetchBoard(branchFilter);
-  }, [branchFilter]);
+    fetchBoard(branchFilter, yearFilter);
+  }, [branchFilter, yearFilter]);
 
   useEffect(() => {
     if (countdownSeconds <= 0) return;
@@ -242,7 +242,7 @@ export const LeaderboardView: React.FC = () => {
                 </button>
               ))}
               <button
-                onClick={() => fetchBoard(branchFilter)}
+                onClick={() => fetchBoard(branchFilter, yearFilter)}
                 className="p-1.5 sm:p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition cursor-pointer"
                 title="Refresh Leaderboard"
               >
@@ -582,7 +582,7 @@ export const LeaderboardView: React.FC = () => {
       <DailyQuizModal
         isOpen={isDailyQuizOpen}
         onClose={() => setIsDailyQuizOpen(false)}
-        onSubmitted={() => fetchBoard(branchFilter)}
+        onSubmitted={() => fetchBoard(branchFilter, yearFilter)}
         defaultName={profileName || undefined}
         defaultBranch={dailyBranch}
         defaultSemester={dailySemester}

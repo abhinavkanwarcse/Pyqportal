@@ -549,8 +549,11 @@ export async function generateResourceQuiz(
 /**
  * Fetch top 15 student contributors & quiz performers
  */
-export async function getLeaderboard(branch?: string): Promise<LeaderboardEntry[]> {
-  const query = branch && branch !== 'All' ? `?branch=${encodeURIComponent(branch)}` : '';
+export async function getLeaderboard(branch?: string, year?: string): Promise<LeaderboardEntry[]> {
+  const params = new URLSearchParams();
+  if (branch && branch !== 'All') params.set('branch', branch);
+  if (year && year !== 'All') params.set('year', year);
+  const query = params.toString() ? `?${params.toString()}` : '';
   const url = `${API_BASE_URL}/leaderboard${query}`;
   const response = await fetch(url);
 

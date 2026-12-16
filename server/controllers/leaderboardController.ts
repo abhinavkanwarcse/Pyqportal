@@ -17,14 +17,24 @@ function maskStudentEmail(email?: string): string {
   return `${visible}***${domain}`;
 }
 
+function getYearFromSemester(sem?: number): number {
+  const s = Number(sem || 1);
+  if (s <= 2) return 1;
+  if (s <= 4) return 2;
+  if (s <= 6) return 3;
+  return 4;
+}
+
 /**
  * @desc    Get top 15 students sorted by points descending
  * @route   GET /api/leaderboard
- * @query   ?branch=CSE|DSAI|ECE|All
+ * @query   ?branch=CSE|DSAI|ECE|All&year=1|2|3|4|All
  */
 export async function getLeaderboard(req: Request, res: Response): Promise<void> {
   try {
     const branchFilter = typeof req.query.branch === 'string' ? req.query.branch.trim().toUpperCase() : '';
+    const yearFilterRaw = typeof req.query.year === 'string' ? req.query.year.trim() : '';
+    const yearFilterNum = ['1', '2', '3', '4'].includes(yearFilterRaw) ? Number(yearFilterRaw) : null;
 
     if (isDBConnected()) {
       const students = await User.find({ role: 'student' })
@@ -45,6 +55,7 @@ export async function getLeaderboard(req: Request, res: Response): Promise<void>
           badges: Array.isArray(u.badges) ? u.badges : [],
         }))
         .filter((u) => !branchFilter || branchFilter === 'ALL' || u.branch.toUpperCase() === branchFilter)
+        .filter((u) => !yearFilterNum || getYearFromSemester(u.semester) === yearFilterNum)
         .slice(0, 15);
 
       res.status(200).json({
@@ -72,6 +83,7 @@ export async function getLeaderboard(req: Request, res: Response): Promise<void>
         badges: u.badges || [],
       }))
       .filter((u) => !branchFilter || branchFilter === 'ALL' || u.branch.toUpperCase() === branchFilter)
+      .filter((u) => !yearFilterNum || getYearFromSemester(u.semester) === yearFilterNum)
       .sort((a, b) => b.points - a.points || b.uploadsCount - a.uploadsCount)
       .slice(0, 15);
 
