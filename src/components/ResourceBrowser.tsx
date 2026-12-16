@@ -223,7 +223,7 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
           </div>
 
           {/* Right Controls: Sort & Grid/List View Mode */}
-          <div className="flex items-center space-x-2 shrink-0 self-end sm:self-auto">
+          <div className="flex items-center justify-between sm:justify-end space-x-2 shrink-0 w-full sm:w-auto">
             <div className="flex items-center space-x-1.5 bg-slate-100 dark:bg-[#090D16] dark:border dark:border-[#334155] px-2.5 py-1.5 rounded-xl text-xs text-slate-600 dark:text-[#CBD5E1]">
               <ArrowUpDown className="w-3 h-3 text-slate-400 dark:text-[#94A3B8]" />
               <select
@@ -345,7 +345,7 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
         {/* Tertiary Row: Access Tier & Semester Filter */}
         <div className="pt-2.5 border-t border-slate-100 dark:border-[#334155]/60 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 min-w-0 max-w-full">
         {/* Tier Filter Pill Row (All, Free, Game Unlocks, Pro Vault) */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pb-1 min-w-0 max-w-full">
+        <div className="flex flex-nowrap sm:flex-wrap items-center overflow-x-auto no-scrollbar gap-1.5 sm:gap-2 pb-1 min-w-0 max-w-full">
           <span className="shrink-0 text-[11px] font-semibold text-slate-400 dark:text-[#94A3B8]">
             Access Tier:
           </span>
@@ -391,7 +391,7 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
         </div>
 
           {/* Semester Chips & Reset */}
-          <div className="flex flex-wrap items-center gap-1.5 pb-1 min-w-0 max-w-full">
+          <div className="flex flex-nowrap sm:flex-wrap items-center overflow-x-auto no-scrollbar gap-1.5 pb-1 min-w-0 max-w-full">
             <span className="shrink-0 text-[11px] font-semibold text-slate-400 dark:text-[#94A3B8] mr-1">Semester:</span>
             {semesters.map((sem) => {
               const isSelected = semester === sem;
@@ -425,7 +425,7 @@ export const ResourceBrowser: React.FC<ResourceBrowserProps> = ({
                   setSavedOnly(false);
                   onReset();
                 }}
-                className="ml-2 inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-rose-600 dark:text-[#FFB4AB] bg-rose-50 dark:bg-[#FFB4AB]/15 hover:bg-rose-100 dark:hover:bg-[#FFB4AB]/25 dark:border dark:border-[#FFB4AB]/40 transition cursor-pointer"
+                className="shrink-0 ml-1 inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[11px] font-semibold text-rose-600 dark:text-[#FFB4AB] bg-rose-50 dark:bg-[#FFB4AB]/15 hover:bg-rose-100 dark:hover:bg-[#FFB4AB]/25 dark:border dark:border-[#FFB4AB]/40 transition cursor-pointer"
                 title="Clear all active filters"
               >
                 <X className="w-3 h-3" />

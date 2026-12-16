@@ -246,24 +246,24 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
   };
 
   return (
-    <div className="bg-white/95 dark:bg-slate-950/85 backdrop-blur-xl rounded-2xl border border-sky-100 dark:border-cyan-400/20 shadow-xl p-6 sm:p-8 max-w-3xl mx-auto">
-      <div className="flex items-start justify-between pb-5 border-b border-slate-100">
+    <div className="bg-white/95 dark:bg-slate-950/90 backdrop-blur-xl rounded-2xl border border-sky-100 dark:border-cyan-400/20 shadow-xl p-4 sm:p-8 max-w-3xl mx-auto">
+      <div className="flex items-start justify-between pb-4 sm:pb-5 border-b border-slate-100 dark:border-white/10">
         <div>
-          <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
+          <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-cyan-500/15 text-indigo-700 dark:text-cyan-300 text-xs font-semibold mb-2">
             <FolderUp className="w-3.5 h-3.5" />
             <span>Academic Contribution</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+          <h2 className="text-lg sm:text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
             Upload PYQ or Study Material
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-300 mt-1">
             Share exam question papers, verified lecture notes, or lab manuals with fellow students.
           </p>
         </div>
         {onCancel && (
           <button
             onClick={onCancel}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -284,10 +284,10 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-5 pt-5">
+      <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4 pt-3.5 sm:pt-5">
         {/* 1. Title */}
         <div>
-          <label className="block text-xs font-semibold text-slate-800 mb-1">
+          <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
             Resource Title <span className="text-rose-500">*</span>
           </label>
           <input
@@ -297,13 +297,13 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
             placeholder="e.g. End-Sem Solved Exam Paper with Marking Scheme"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:outline-none transition"
+            className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/15 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition"
           />
         </div>
 
         {/* 2. Academic Branch Selection */}
         <div>
-          <label className="block text-xs font-semibold text-slate-800 mb-1">
+          <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
             Academic Branch / Department <span className="text-rose-500">*</span>
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
@@ -321,16 +321,16 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
                   id={`upload-branch-btn-${item.id}`}
                   type="button"
                   onClick={() => setBranch(item.id)}
-                  className={`flex items-center space-x-2 p-2 rounded-xl border text-left transition ${
+                  className={`flex items-center space-x-2 p-2.5 min-h-[44px] rounded-xl border text-left transition ${
                     isSelected
                       ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      : 'bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
                   <div className="min-w-0">
                     <div className="text-xs font-bold">{item.label}</div>
-                    <div className={`text-[10px] truncate ${isSelected ? 'text-indigo-100' : 'text-slate-400'}`}>
+                    <div className={`text-[10px] truncate ${isSelected ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-400'}`}>
                       {item.desc}
                     </div>
                   </div>
@@ -343,63 +343,81 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
         {/* 3. Subject Code & Subject Name */}
         <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1">
-              Subject Code <span className="text-xs font-normal text-slate-400">(Optional)</span>
+            <label className="block text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1 truncate">
+              Subject Code <span className="font-normal text-slate-400">(Opt.)</span>
             </label>
             <input
               id="resource-subject-code-input"
               type="text"
-              placeholder="e.g. CS201, EC301, MA102 (Optional)"
+              placeholder="e.g. CS201"
               value={subjectCode}
               onChange={(e) => setSubjectCode(e.target.value.toUpperCase())}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold uppercase text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:outline-none transition"
+              className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold uppercase text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1">
-              Subject Full Name (Optional)
+            <label className="block text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1 truncate">
+              Subject Name <span className="font-normal text-slate-400">(Opt.)</span>
             </label>
             <input
               id="resource-subject-name-input"
               type="text"
-              placeholder="e.g. Data Structures & Algorithms"
+              placeholder="e.g. DSA"
               value={subjectName}
               onChange={(e) => setSubjectName(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:outline-none transition"
+              className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition"
             />
           </div>
         </div>
 
-        {/* 3. Semester, Course Type, and Year */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-4">
+        {/* 4. Semester & Year */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1">
+            <label className="block text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1 truncate">
               Semester <span className="text-rose-500">*</span>
             </label>
             <select
               id="resource-semester-select"
               value={semester}
               onChange={(e) => setSemester(Number(e.target.value))}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:outline-none transition"
+              className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/15 rounded-xl px-2.5 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition"
             >
               {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
                 <option key={s} value={s}>
-                  Semester {s}
+                  Sem {s}
                 </option>
               ))}
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1">
+            <label className="block text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1 truncate">
+              Year <span className="text-rose-500">*</span>
+            </label>
+            <select
+              id="resource-year-select"
+              value={year}
+              onChange={(e) => setYear(Number(e.target.value))}
+              className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/15 rounded-xl px-2.5 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition"
+            >
+              {YEARS.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1 truncate">
               Course Type <span className="text-rose-500">*</span>
             </label>
             <select
               id="resource-coursetype-select"
               value={courseType}
               onChange={(e) => setCourseType(e.target.value as CourseType)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:outline-none transition"
+              className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/15 rounded-xl px-2.5 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition"
             >
               {COURSE_TYPES.map((ct) => (
                 <option key={ct} value={ct}>
@@ -410,35 +428,14 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1">
-              Year of Examination / Material <span className="text-rose-500">*</span>
-            </label>
-            <select
-              id="resource-year-select"
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:outline-none transition"
-            >
-              {YEARS.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        {/* 4. Category & Uploader */}
-        <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1">
-              Resource Category <span className="text-rose-500">*</span>
+            <label className="block text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1 truncate">
+              Category <span className="text-rose-500">*</span>
             </label>
             <select
               id="resource-category-select"
               value={category}
               onChange={(e) => setCategory(e.target.value as ResourceCategory)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:outline-none transition"
+              className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/15 rounded-xl px-2.5 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition"
             >
               {CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
@@ -447,52 +444,53 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
               ))}
             </select>
           </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1">
-              Contributor Name
-            </label>
-            {users.length > 0 ? (
-              <select
-                id="resource-uploader-select"
-                value={uploadedBy}
-                onChange={(e) => setUploadedBy(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:outline-none transition"
-              >
-                {users.map((u) => (
-                  <option key={u._id} value={u._id}>
-                    {u.name} ({u.role} - {u.department || 'Student'})
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <input
-                id="resource-contributor-name-input"
-                type="text"
-                placeholder="e.g. Anurag Dewangan"
-                value={contributorName}
-                onChange={(e) => setContributorName(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:outline-none transition"
-              />
-            )}
-          </div>
         </div>
 
-        {/* 5. File / Link Upload Section */}
+        {/* 5. Contributor Name */}
+        <div>
+          <label className="block text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1">
+            Contributor Name
+          </label>
+          {users.length > 0 ? (
+            <select
+              id="resource-uploader-select"
+              value={uploadedBy}
+              onChange={(e) => setUploadedBy(e.target.value)}
+              className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition"
+            >
+              {users.map((u) => (
+                <option key={u._id} value={u._id}>
+                  {u.name} ({u.role} - {u.department || 'Student'})
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              id="resource-contributor-name-input"
+              type="text"
+              placeholder="e.g. Anurag Dewangan"
+              value={contributorName}
+              onChange={(e) => setContributorName(e.target.value)}
+              className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition"
+            />
+          )}
+        </div>
+
+        {/* 6. File / Link Upload Section */}
         <div className="space-y-2.5 pt-1">
-          <div className="flex items-center justify-between">
-            <label className="block text-xs font-semibold text-slate-800">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200">
               Study Material File / Link <span className="text-rose-500">*</span>
             </label>
-            <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-xs font-medium">
+            <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200 dark:border-white/10 text-xs font-medium">
               <button
                 type="button"
                 id="upload-mode-file-btn"
                 onClick={() => setUploadMode('file')}
-                className={`px-3 py-1 rounded-md transition ${
+                className={`px-3 py-1.5 rounded-md transition ${
                   uploadMode === 'file'
-                    ? 'bg-white text-indigo-700 shadow-xs font-semibold'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white shadow-xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Upload File
@@ -501,10 +499,10 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
                 type="button"
                 id="upload-mode-link-btn"
                 onClick={() => setUploadMode('link')}
-                className={`px-3 py-1 rounded-md transition ${
+                className={`px-3 py-1.5 rounded-md transition ${
                   uploadMode === 'link'
-                    ? 'bg-white text-indigo-700 shadow-xs font-semibold'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-indigo-600 text-indigo-700 dark:text-white shadow-xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Direct Link
@@ -522,7 +520,7 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
                   placeholder="https://drive.google.com/file/... or https://arxiv.org/..."
                   value={fileUrl}
                   onChange={(e) => setFileUrl(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:outline-none transition"
+                  className="w-full min-h-[44px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/15 rounded-xl pl-10 pr-3.5 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition"
                 />
               </div>
               <p className="text-[11px] text-slate-500 mt-1">

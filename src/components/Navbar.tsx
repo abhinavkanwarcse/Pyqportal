@@ -26,9 +26,13 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import { getStreakAndNotifications } from '../services/api.js';
+import {
+  dispatchMobileNotification,
+  requestMobileNotificationPermission,
+} from '../services/mobileNotifications.js';
 import { NotificationItem } from '../types.js';
 
-export type NavSection = 'dashboard' | 'browse' | 'planner' | 'circles' | 'mentors' | 'upload' | 'ai-helper' | 'leaderboard' | 'profile' | 'docs' | 'admin';
+export type NavSection = 'dashboard' | 'browse' | 'planner' | 'circles' | 'mentors' | 'upload' | 'ai-helper' | 'leaderboard' | 'profile' | 'settings' | 'docs' | 'admin';
 
 interface NavbarProps {
   onOpenSidebar: () => void;
@@ -83,8 +87,16 @@ export const Navbar: React.FC<NavbarProps> = ({
         try {
           const seenRaw = localStorage.getItem('academia_seen_notifs');
           const seenSet = new Set<string>(seenRaw ? JSON.parse(seenRaw) : []);
-          const unseen = (data.notifications || []).filter((n) => !seenSet.has(n.id)).length;
-          setUnreadCount(unseen);
+          const unseenList = (data.notifications || []).filter((n) => !seenSet.has(n.id));
+          setUnreadCount(unseenList.length);
+          unseenList.slice(0, 3).forEach((n) => {
+            void dispatchMobileNotification({
+              id: `nav-${n.id}`,
+              title: n.title || 'AcademiaPYQ Alert',
+              body: n.detail,
+              dedupe: true,
+            });
+          });
         } catch {
           setUnreadCount((data.notifications || []).length);
         }
@@ -95,10 +107,17 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   useEffect(() => {
+    if ((window as any).Capacitor) {
+      void requestMobileNotificationPermission();
+    }
     loadStreakAndNotifs();
     const onStreakEvent = () => loadStreakAndNotifs();
     window.addEventListener('academia-streak-updated', onStreakEvent);
-    return () => window.removeEventListener('academia-streak-updated', onStreakEvent);
+    const pollId = window.setInterval(loadStreakAndNotifs, 60000);
+    return () => {
+      window.removeEventListener('academia-streak-updated', onStreakEvent);
+      window.clearInterval(pollId);
+    };
   }, [branch, semester]);
 
   useEffect(() => {
@@ -114,6 +133,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   const handleToggleBell = () => {
     const next = !bellOpen;
     setBellOpen(next);
+    if (next) {
+      void requestMobileNotificationPermission();
+    }
     if (next && notifications.length > 0) {
       try {
         localStorage.setItem(
@@ -158,8 +180,8 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-14 sm:h-16 gap-1 sm:gap-3 min-w-0">
+      <div className="max-w-[1440px] mx-auto px-2.5 sm:px-4 lg:px-5">
+        <div className="flex items-center justify-between h-14 sm:h-16 gap-1 sm:gap-2 min-w-0">
           {/* Left: Sidebar Hamburger Toggle & Brand Logo */}
           <div className="flex items-center shrink-0">
             <button
@@ -223,7 +245,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Center-Left: Animated Pill Tab Navigation (Desktop) */}
           <nav
             aria-label="Portal Navigation"
-            className={`hidden lg:flex items-center gap-1 p-1 rounded-full border shrink-0 ${
+            className={`hidden lg:flex items-center gap-0.5 p-1 rounded-full border shrink-0 ${
               isExamMode
                 ? 'bg-[#090D16] border-[#334155]'
                 : 'bg-[#f4f7f2] border-[rgba(20,30,10,0.06)]'
@@ -237,7 +259,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveSection(tab.id)}
-                  className={`relative px-2 xl:px-2.5 py-1.5 rounded-full text-[11px] xl:text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
+                  className={`relative px-1.5 xl:px-2.5 py-1.5 rounded-full text-[11px] xl:text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
                     isActive
                       ? 'text-white'
                       : isExamMode
@@ -275,7 +297,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </nav>
 
           {/* Center: Quick Search Bar (Desktop) */}
-          <div className="hidden md:block flex-1 min-w-[150px] max-w-[260px] xl:max-w-xs mx-1">
+          <div className="hidden md:block flex-1 min-w-[96px] max-w-[180px] xl:max-w-[230px] mx-0.5">
             <div className="relative w-full">
               <Search
                 className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
@@ -528,7 +550,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               id="navbar-quick-upload-btn"
               onClick={() => (onOpenUploadModal ? onOpenUploadModal() : setActiveSection('upload'))}
-              className={`hidden sm:inline-flex items-center space-x-1 px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ${
+              className={`hidden sm:inline-flex items-center space-x-1 px-2.5 xl:px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer shrink-0 ${
                 isExamMode
                   ? 'bg-[#84CC16] text-[#0F172A] shadow-sm hover:opacity-90'
                   : 'text-white shadow-[0_4px_14px_-4px_rgba(101,163,13,0.45)] hover:brightness-105'
