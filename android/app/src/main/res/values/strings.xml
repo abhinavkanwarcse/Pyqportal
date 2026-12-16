@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AcademiaPYQ</string>
+    <string name="title_activity_main">AcademiaPYQ</string>
+    <string name="package_name">com.academiapyq.app</string>
+    <string name="custom_url_scheme">com.academiapyq.app</string>
+</resources>

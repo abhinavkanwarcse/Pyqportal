@@ -851,49 +851,47 @@ export default function App() {
           >
             <div className="flex flex-wrap items-center justify-center gap-1.5 text-slate-600 dark:text-[#CBD5E1]">
               <span className="text-slate-400 dark:text-[#94A3B8] font-medium">Created by</span>
-              <span className="font-semibold text-slate-900 dark:text-[#F8FAFC] bg-slate-100 dark:bg-[#111827] px-2 py-0.5 rounded-md border border-slate-200/80 dark:border-[#334155]">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-[#2563EB]/20 text-indigo-700 dark:text-[#F8FAFC] font-medium border border-indigo-100 dark:border-[#22D3EE]/35 text-[11px]">
                 Anurag Dewangan
               </span>
-              <span className="text-slate-300 dark:text-[#334155] mx-1 hidden sm:inline">•</span>
-              <span className="text-slate-400 dark:text-[#94A3B8] font-medium">Team:</span>
-              <div className="flex flex-wrap items-center justify-center gap-1.5">
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-[#2563EB]/20 text-indigo-700 dark:text-[#F8FAFC] font-medium border border-indigo-100 dark:border-[#22D3EE]/35 text-[11px]">
-                  Sudeeshna
-                </span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-[#2563EB]/20 text-indigo-700 dark:text-[#F8FAFC] font-medium border border-indigo-100 dark:border-[#22D3EE]/35 text-[11px]">
-                  Abhinav Kanwar
-                </span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-[#2563EB]/20 text-indigo-700 dark:text-[#F8FAFC] font-medium border border-indigo-100 dark:border-[#22D3EE]/35 text-[11px]">
-                  Dimple Stylee
-                </span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-[#2563EB]/20 text-indigo-700 dark:text-[#F8FAFC] font-medium border border-indigo-100 dark:border-[#22D3EE]/35 text-[11px]">
-                  Pavani Yadav
-                </span>
-              </div>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-[#2563EB]/20 text-indigo-700 dark:text-[#F8FAFC] font-medium border border-indigo-100 dark:border-[#22D3EE]/35 text-[11px]">
+                Sudeeshna
+              </span>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-[#2563EB]/20 text-indigo-700 dark:text-[#F8FAFC] font-medium border border-indigo-100 dark:border-[#22D3EE]/35 text-[11px]">
+                Abhinav Kanwar
+              </span>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-[#2563EB]/20 text-indigo-700 dark:text-[#F8FAFC] font-medium border border-indigo-100 dark:border-[#22D3EE]/35 text-[11px]">
+                Pavani Yadav
+              </span>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-[#2563EB]/20 text-indigo-700 dark:text-[#F8FAFC] font-medium border border-indigo-100 dark:border-[#22D3EE]/35 text-[11px]">
+                Dimple Stylee
+              </span>
             </div>
 
             <div className="flex flex-col items-center sm:items-end gap-1.5">
               <span className="text-[11px] font-medium text-slate-500 dark:text-[#94A3B8]">
                 Need help, have a PYQ request, or found a bug?
               </span>
-              <a
-                id="author-email-link"
-                href="mailto:anuragdewangan06@gmail.com"
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium transition border border-slate-200 text-xs"
-                title="Contact Anurag Dewangan via Email"
-              >
-                <Mail className="w-3.5 h-3.5 text-slate-500" />
-                <span>Contact</span>
-              </a>
-              <a
-                id="author-phone-link"
-                href="tel:+919876543210"
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium transition border border-slate-200 dark:border-white/10 text-xs"
-                title="Call Support (Dummy Helpline)"
-              >
-                <Phone className="w-3.5 h-3.5 text-slate-500 dark:text-[#22D3EE]" />
-                <span>+91 98765 43210</span>
-              </a>
+              <div className="flex flex-wrap items-center justify-center sm:justify-end gap-2">
+                <a
+                  id="author-email-link"
+                  href="mailto:anuragdewangan06@gmail.com"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium transition border border-slate-200 dark:border-white/10 text-xs"
+                  title="Contact Anurag Dewangan via Email"
+                >
+                  <Mail className="w-3.5 h-3.5 text-slate-500 dark:text-[#22D3EE]" />
+                  <span>Anurag Dewangan</span>
+                </a>
+                <a
+                  id="abhinav-email-link"
+                  href="mailto:abhinavkamal889@gmail.com"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium transition border border-slate-200 dark:border-white/10 text-xs"
+                  title="Contact Abhinav Kanwar (abhinavkamal889@gmail.com)"
+                >
+                  <Mail className="w-3.5 h-3.5 text-slate-500 dark:text-[#22D3EE]" />
+                  <span>Abhinav Kanwar</span>
+                </a>
+              </div>
             </div>
           </div>
         </div>
