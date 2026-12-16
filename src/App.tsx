@@ -10,6 +10,7 @@ import { LandingPage } from "./components/LandingPage.js";
 import { AuthPage, AuthSuccessPayload } from "./components/AuthPage.js";
 import { LoginGateTransition } from "./components/LoginGateTransition.js";
 import { ThemeOceanBackground } from "./components/ThemeOceanBackground.js";
+import { ApkUpdateChecker } from "./components/ApkUpdateChecker.js";
 import { ResourceDoc, UserDoc, ServerStatus, UserAccessStatus } from "./types.js";
 import {
   getResources,
@@ -969,6 +970,7 @@ export default function App() {
           );
         })}
       </nav>
+      <ApkUpdateChecker />
         </motion.div>
       )}
     </AnimatePresence>
