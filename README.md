@@ -169,10 +169,16 @@ npm start
 
 ```bash
 npm run build
+npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications
 npx cap init AcademiaPYQ com.iiitnr.academiapyq --web-dir=dist
 npx cap add android
 npx cap sync android
 npx cap open android
+```
+
+To ensure **Android Taskbar / Status-Bar Notifications** work on Android 13+, verify `android/app/src/main/AndroidManifest.xml` includes:
+```xml
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 ```
 
 ---

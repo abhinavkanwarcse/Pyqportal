@@ -25,6 +25,7 @@ import {
   Fingerprint,
   User,
   Users,
+  Settings,
 } from 'lucide-react';
 import { NavSection } from './Navbar.js';
 import { ServerStatus } from '../types.js';
@@ -439,6 +440,23 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                   <span>Statistics & Analytics</span>
                 </div>
                 <ChevronRight className={`w-3.5 h-3.5 ${activeSection === 'dashboard' ? 'text-white' : 'text-slate-400 dark:text-[#94A3B8]'}`} />
+              </button>
+
+              {/* Mobile APK & App Settings */}
+              <button
+                id="sidebar-nav-settings"
+                onClick={() => handleNav('settings')}
+                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  activeSection === 'settings'
+                    ? 'bg-gradient-to-r from-indigo-600 to-cyan-500 dark:from-[#4F46E5] dark:to-[#2563EB] text-white font-bold shadow-sm'
+                    : 'text-slate-700 dark:text-[#F8FAFC] hover:bg-white/80 dark:hover:bg-[#111827]/70'
+                }`}
+              >
+                <div className="flex items-center space-x-2.5">
+                  <Settings className="w-4 h-4" />
+                  <span>App & APK Settings</span>
+                </div>
+                <ChevronRight className={`w-3.5 h-3.5 ${activeSection === 'settings' ? 'text-white' : 'text-slate-400 dark:text-[#94A3B8]'}`} />
               </button>
 
               {/* Admin Panel */}

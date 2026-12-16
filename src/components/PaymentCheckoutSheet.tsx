@@ -24,6 +24,7 @@ import {
   submitDirectUpiRequest,
 } from '../services/api.js';
 import { useVisualViewportOffset } from '../hooks/useVisualViewportOffset.js';
+import { dispatchMobileNotification } from '../services/mobileNotifications.js';
 
 export interface PaymentCheckoutSheetProps {
   isOpen: boolean;
@@ -165,6 +166,12 @@ export const PaymentCheckoutSheet: React.FC<PaymentCheckoutSheetProps> = ({
         if (found) {
           setPendingRequest(found);
           if (found.status === 'approved') {
+            void dispatchMobileNotification({
+              id: `pro-approved-${found.requestId}`,
+              title: 'Pro Pass Approved!',
+              body: `Your UPI UTR (${found.utrNumber}) was verified. ${found.itemTitle} is now unlocked.`,
+              dedupe: true,
+            });
             const access = await getUserAccessStatus();
             onApproved?.(access);
           }

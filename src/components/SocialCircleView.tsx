@@ -71,6 +71,7 @@ import {
   SOCKET_SERVER_URL,
   uploadChatAttachment,
 } from '../services/api.js';
+import { dispatchMobileNotification } from '../services/mobileNotifications.js';
 
 type CircleBranch = 'CSE' | 'DSAI' | 'ECE';
 type HubMode = 'friends_dm' | 'custom_groups' | 'discover' | 'branch_circles';
@@ -326,11 +327,19 @@ export const SocialCircleView: React.FC<SocialCircleViewProps> = ({
     });
     socketRef.current = socket;
 
-    socket.on('message:new', (payload: { roomType: string; roomId: string }) => {
+    socket.on('message:new', (payload: { roomType: string; roomId: string; senderName?: string; preview?: string }) => {
       if (payload.roomType === 'dm') void loadSelectedDm();
       if (payload.roomType === 'group') {
         void loadSelectedGroup();
         void refreshCustomGroups();
+      }
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+        void dispatchMobileNotification({
+          id: `chat-${payload.roomId}-${Date.now()}`,
+          title: payload.senderName ? `New message from ${payload.senderName}` : 'New Study Circle Message',
+          body: payload.preview || 'Open AcademiaPYQ to view your new message.',
+          dedupe: false,
+        });
       }
     });
 

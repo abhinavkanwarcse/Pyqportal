@@ -64,6 +64,9 @@ const SocialCircleView = lazy(() =>
 const PeerMentorshipView = lazy(() =>
   import("./components/PeerMentorshipView.js").then((m) => ({ default: m.PeerMentorshipView }))
 );
+const SettingsView = lazy(() =>
+  import("./components/SettingsView.js").then((m) => ({ default: m.SettingsView }))
+);
 import { QrShareModal } from "./components/QrShareModal.js";
 import { EducationalSponsorsStrip } from "./components/EducationalSponsorsStrip.js";
 import { DoubtThreadDrawer } from "./components/DoubtThreadDrawer.js";
@@ -701,6 +704,22 @@ export default function App() {
               )}
 
               {activeSection === "docs" && <BackendDocs status={status} />}
+
+              {activeSection === "settings" && (
+                <SettingsView
+                  themeMode={portalTheme === "dark" ? "exam" : "day"}
+                  onToggleTheme={handleTogglePortalTheme}
+                  currentUser={activeProfile}
+                  userRole={userRole}
+                  accessStatus={accessStatus}
+                  onOpenProfile={() => setActiveSection("profile")}
+                  onOpenProModal={() => setIsProModalOpen(true)}
+                  onSwitchRole={() => {
+                    setRoleModalInitialView("select");
+                    setIsRoleModalOpen(true);
+                  }}
+                />
+              )}
 
               {activeSection === "admin" && (
                 <AdminDashboard
