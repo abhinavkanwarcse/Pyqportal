@@ -23,7 +23,7 @@ import {
   AlertCircle,
   Loader2,
 } from 'lucide-react';
-import { authGoogle, authLogin, authRegister, authResetPassword } from '../services/api.js';
+import { authGoogle, authLogin, authRegister, authResetPassword, authSendOtp } from '../services/api.js';
 import { isCapacitorApk } from '../services/nativeBridge.js';
 
 export type AuthBranch = 'CSE' | 'DSAI' | 'ECE';
@@ -122,6 +122,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBack, onAuthSuccess }) => 
   const [authSuccessMsg, setAuthSuccessMsg] = useState<string | null>(null);
   const [rememberMe, setRememberMe] = useState(true);
   const [isResetMode, setIsResetMode] = useState(false);
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [sendingOtp, setSendingOtp] = useState(false);
   const shouldReduceMotion = useReducedMotion();
 
   // Page-wide cursor parallax for background floating chips
@@ -268,11 +271,27 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBack, onAuthSuccess }) => 
         return;
       }
 
+      if (isSignUp && !otpSent) {
+        const otpRes = await authSendOtp({
+          email: cleanEmail,
+          name: fullName.trim(),
+        });
+        setOtpSent(true);
+        setAuthSuccessMsg(otpRes.message);
+        return;
+      }
+
+      if (isSignUp && !/^\d{6}$/.test(otpCode.trim())) {
+        setAuthError('Please enter the 6-digit OTP sent to your @iiitnr.edu.in inbox.');
+        return;
+      }
+
       const res = isSignUp
         ? await authRegister({
             name: fullName.trim(),
             email: cleanEmail,
             password,
+            otp: otpCode.trim(),
             branch,
             semester,
           })
@@ -306,7 +325,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBack, onAuthSuccess }) => 
     if (isCapacitorApk()) {
       setIsResetMode(false);
       setAuthError(
-        'Google Sign-In popups are blocked inside Android WebView & by college Google Workspace. Please sign in or create an account above with your @iiitnr.edu.in email and password.'
+        'Google Sign-In is disabled for college accounts. Please sign in or create an account below with your @iiitnr.edu.in email and password.'
       );
       return;
     }
@@ -372,7 +391,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBack, onAuthSuccess }) => 
   return (
     <div
       onMouseMove={shouldReduceMotion ? undefined : handlePageMouseMove}
-      className="relative min-h-screen w-full overflow-x-hidden max-w-full flex flex-col bg-gradient-to-br from-[#07261B] via-[#0E3B2B] to-[#134E3A] text-[#18181B] antialiased selection:bg-[#ECFCCB] selection:text-[#18181B]"
+      className="relative min-h-screen w-full overflow-x-hidden max-w-full flex flex-col pt-safe pb-safe bg-gradient-to-br from-[#07261B] via-[#0E3B2B] to-[#134E3A] text-[#18181B] antialiased selection:bg-[#ECFCCB] selection:text-[#18181B]"
       style={{ fontFamily: '"Instrument Sans", sans-serif' }}
     >
       {/* Clipped Backdrop Container (prevents double scrollbars) */}
@@ -910,41 +929,45 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBack, onAuthSuccess }) => 
               )}
             </AnimatePresence>
 
-            {/* One-Click Google Auth (Opens Google Device Account Chooser) */}
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={submitting || accessGranted}
-              className="w-full py-2 px-4 rounded-full bg-white border border-[#E4E4E7] text-[#18181B] text-[13px] font-semibold shadow-sm hover:bg-[#FAFAFA] transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-            >
-              <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  fill="#EA4335"
-                  d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.09 14.97 0 12 0 7.31 0 3.25 2.69 1.28 6.61l3.66 2.84C5.8 6.86 8.65 5 12 5z"
-                />
-                <path
-                  fill="#4285F4"
-                  d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3.01h3.88c2.27-2.09 3.54-5.17 3.54-8.83z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M4.94 14.55c-.22-.66-.35-1.36-.35-2.05s.13-1.39.35-2.05V7.44H1.06C.38 8.81 0 10.36 0 12s.38 3.19 1.06 4.56l3.88-2.01z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-3.35 0-6.2-1.86-7.06-4.45H1.06v3.09C3.03 21.31 7.09 24 12 24z"
-                />
-              </svg>
-              <span>Continue with Google (@iiitnr.edu.in)</span>
-            </button>
+            {/* Google Auth only shown when explicitly enabled via VITE_ENABLE_GOOGLE_OAUTH=true */}
+            {((import.meta as any).env?.VITE_ENABLE_GOOGLE_OAUTH === 'true') && !isCapacitorApk() && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleGoogleSignIn}
+                  disabled={submitting || accessGranted}
+                  className="w-full py-2 px-4 rounded-full bg-white border border-[#E4E4E7] text-[#18181B] text-[13px] font-semibold shadow-sm hover:bg-[#FAFAFA] transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                >
+                  <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="#EA4335"
+                      d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.09 14.97 0 12 0 7.31 0 3.25 2.69 1.28 6.61l3.66 2.84C5.8 6.86 8.65 5 12 5z"
+                    />
+                    <path
+                      fill="#4285F4"
+                      d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3.01h3.88c2.27-2.09 3.54-5.17 3.54-8.83z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M4.94 14.55c-.22-.66-.35-1.36-.35-2.05s.13-1.39.35-2.05V7.44H1.06C.38 8.81 0 10.36 0 12s.38 3.19 1.06 4.56l3.88-2.01z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.01c-1.08.72-2.45 1.16-4.05 1.16-3.35 0-6.2-1.86-7.06-4.45H1.06v3.09C3.03 21.31 7.09 24 12 24z"
+                    />
+                  </svg>
+                  <span>Continue with Google (@iiitnr.edu.in)</span>
+                </button>
 
-            <div className="flex items-center gap-2">
-              <div className="h-px flex-1 bg-[#E4E4E7]" />
-              <span className="text-[12px] font-medium text-[#52525B]">
-                or continue with college email
-              </span>
-              <div className="h-px flex-1 bg-[#E4E4E7]" />
-            </div>
+                <div className="flex items-center gap-2">
+                  <div className="h-px flex-1 bg-[#E4E4E7]" />
+                  <span className="text-[12px] font-medium text-[#52525B]">
+                    or continue with college email
+                  </span>
+                  <div className="h-px flex-1 bg-[#E4E4E7]" />
+                </div>
+              </>
+            )}
 
             {/* Clean Form Fields */}
             <form onSubmit={handleFormSubmit} className="flex flex-col gap-2.5">
@@ -1008,6 +1031,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBack, onAuthSuccess }) => 
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
+                      if (otpSent) {
+                        setOtpSent(false);
+                        setOtpCode('');
+                      }
                       if (authError) setAuthError(null);
                     }}
                     placeholder="abhinav@iiitnr.edu.in"
@@ -1191,6 +1218,52 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBack, onAuthSuccess }) => 
                 </div>
               </div>
 
+              {/* 6-Digit Email OTP Verification Step */}
+              {isSignUp && !isResetMode && otpSent && (
+                <div className="flex flex-col gap-1.5 p-3 rounded-2xl bg-[#ECFDF5] border border-[#10B981]/40">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="auth-otp-input"
+                      className="text-[12px] font-semibold text-[#065F46]"
+                    >
+                      6-Digit Email OTP
+                    </label>
+                    <button
+                      type="button"
+                      disabled={sendingOtp}
+                      onClick={async () => {
+                        setSendingOtp(true);
+                        setAuthError(null);
+                        try {
+                          const res = await authSendOtp({
+                            email: email.trim().toLowerCase(),
+                            name: fullName.trim(),
+                          });
+                          setAuthSuccessMsg(res.message);
+                        } catch (err: any) {
+                          setAuthError(err.message || 'Failed to resend OTP.');
+                        } finally {
+                          setSendingOtp(false);
+                        }
+                      }}
+                      className="text-[11px] font-semibold text-[#4F46E5] hover:underline cursor-pointer disabled:opacity-60"
+                    >
+                      {sendingOtp ? 'Sending...' : 'Resend OTP'}
+                    </button>
+                  </div>
+                  <input
+                    id="auth-otp-input"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    placeholder="Enter 6-digit OTP"
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#10B981]/50 text-[#18181B] text-[15px] font-bold tracking-[0.35em] text-center focus:outline-none focus:ring-2 focus:ring-[#10B981]"
+                  />
+                </div>
+              )}
+
               {/* Keep Me Signed In Toggle */}
               {!isResetMode && (
                 <label className="flex items-center justify-between gap-2 text-[12px] text-[#52525B] cursor-pointer select-none pt-0.5">
@@ -1228,7 +1301,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBack, onAuthSuccess }) => 
                         : isResetMode
                         ? 'Update Password'
                         : isSignUp
-                        ? 'Activate Campus Pass'
+                        ? otpSent
+                          ? 'Verify OTP & Create Account'
+                          : 'Send Verification OTP'
                         : 'Enter AcademiaPYQ Portal'}
                     </span>
                     <ArrowRight className="w-4 h-4" />

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  sendRegistrationOtp,
   registerStudent,
   loginStudent,
   googleAuthStudent,
@@ -10,6 +11,7 @@ import { gradingAndAuthLimiter } from '../middleware/authAndRateLimit.js';
 
 const router = Router();
 
+router.post('/send-otp', gradingAndAuthLimiter, sendRegistrationOtp);
 router.post('/register', registerStudent);
 router.post('/login', loginStudent);
 router.post('/google', googleAuthStudent);

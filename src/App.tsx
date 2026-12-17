@@ -177,13 +177,13 @@ export default function App() {
     return hasRole ? "portal" : "landing";
   });
 
-  // Portal Dark Mode State (Night Obsidian design for all post-login pages; Landing & Auth stay independent)
+  // Portal Theme State (Defaults to Day Mode for all post-login pages; users can toggle Night Mode anytime)
   const [portalTheme, setPortalTheme] = useState<"dark" | "light">(() => {
     try {
       const saved = localStorage.getItem("academia_portal_theme");
-      return saved === "light" ? "light" : "dark";
+      return saved === "dark" ? "dark" : "light";
     } catch {
-      return "dark";
+      return "light";
     }
   });
 

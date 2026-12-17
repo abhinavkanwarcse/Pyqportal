@@ -616,12 +616,33 @@ export interface AuthApiResponse {
 }
 
 /**
- * Register student account (@iiitnr.edu.in only)
+ * Send 6-digit Email OTP before registering (@iiitnr.edu.in only)
+ */
+export async function authSendOtp(payload: {
+  email: string;
+  name?: string;
+}): Promise<{ success: boolean; message: string; mode?: string }> {
+  const response = await fetch(`${API_BASE_URL}/auth/send-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || 'Failed to send verification OTP.');
+  }
+  return result;
+}
+
+/**
+ * Register student account (@iiitnr.edu.in only, requires 6-digit OTP)
  */
 export async function authRegister(payload: {
   name: string;
   email: string;
   password: string;
+  otp: string;
   branch: 'CSE' | 'DSAI' | 'ECE';
   semester: number;
 }): Promise<AuthApiResponse> {
