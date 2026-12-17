@@ -26,10 +26,11 @@ import {
   Users,
   Settings,
   Share2,
+  Smartphone,
 } from 'lucide-react';
 import { NavSection } from './Navbar.js';
 import { ServerStatus } from '../types.js';
-import { shareAcademiaApp } from '../services/nativeBridge.js';
+import { isCapacitorApk, shareAcademiaApp } from '../services/nativeBridge.js';
 
 interface SidebarDrawerProps {
   isOpen: boolean;
@@ -520,6 +521,23 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
               </span>
             </div>
           </div>
+
+          {/* Download Android APK (hidden inside APK) */}
+          {!isCapacitorApk() && (
+            <a
+              id="sidebar-download-apk-btn"
+              href={
+                ((import.meta as any).env?.VITE_ANDROID_APK_URL as string) ||
+                'https://github.com/abhinavkanwarcse/Pyqportal/releases/latest/download/AcademiaPYQ.apk'
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-2xs"
+            >
+              <Smartphone className="w-4 h-4" />
+              <span>Download Android APK</span>
+            </a>
+          )}
 
           {/* Share App via Native Share Sheet */}
           <button
