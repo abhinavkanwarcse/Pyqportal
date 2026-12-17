@@ -14,11 +14,13 @@ export function isCapacitorApk(): boolean {
 export async function openExternalUrl(url: string): Promise<void> {
   if (!url || url === '#') return;
   if (isCapacitorApk()) {
+    const opened = window.open(url, '_system');
+    if (opened) return;
     try {
       await Browser.open({ url });
       return;
     } catch {
-      window.open(url, '_system');
+      window.location.href = url;
       return;
     }
   }
