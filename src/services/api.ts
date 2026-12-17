@@ -31,10 +31,15 @@ import {
   PeerMentorDoc,
   MentorBookingDoc,
 } from '../types.js';
+import { isCapacitorApk, LIVE_APP_URL } from './nativeBridge.js';
 
 // Base URL points to Node.js backend. Supports VITE_API_URL or VITE_API_BASE_URL.
-const rawApiOrigin = ((import.meta as any).env?.VITE_API_URL as string) || '';
-export const SOCKET_SERVER_URL = rawApiOrigin || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5000');
+// Inside the Capacitor Android APK (https://localhost), default to the live Render backend.
+const rawApiOrigin =
+  ((import.meta as any).env?.VITE_API_URL as string) ||
+  (isCapacitorApk() ? LIVE_APP_URL : '');
+export const SOCKET_SERVER_URL =
+  rawApiOrigin || (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5000');
 export const API_BASE_URL =
   ((import.meta as any).env?.VITE_API_BASE_URL as string) ||
   (rawApiOrigin ? `${rawApiOrigin.replace(/\/$/, '')}/api` : '/api');
