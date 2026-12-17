@@ -49,8 +49,11 @@ export async function apiFetch(path: string, options: RequestInit = {}): Promise
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const url = `${API_BASE_URL}${normalizedPath}`;
   const token =
-    typeof localStorage !== 'undefined'
-      ? localStorage.getItem('academia_token') || localStorage.getItem('academia_guest_token')
+    typeof window !== 'undefined'
+      ? localStorage.getItem('academia_token') ||
+        localStorage.getItem('academia_auth_token') ||
+        sessionStorage.getItem('academia_auth_token') ||
+        localStorage.getItem('academia_guest_token')
       : null;
   const headers = new Headers(options.headers || {});
   if (!headers.has('Content-Type') && options.body && !(options.body instanceof FormData)) {

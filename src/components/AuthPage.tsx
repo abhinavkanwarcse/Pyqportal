@@ -216,10 +216,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBack, onAuthSuccess }) => 
     semester: number;
   }, token: string) => {
     sessionStorage.setItem('academia_auth_token', token);
+    sessionStorage.setItem('academia_token', token);
     if (rememberMe) {
       localStorage.setItem('academia_auth_token', token);
+      localStorage.setItem('academia_token', token);
     } else {
       localStorage.removeItem('academia_auth_token');
+      localStorage.removeItem('academia_token');
     }
     setFullName(user.name);
     setEmail(user.email);
@@ -1278,6 +1281,20 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBack, onAuthSuccess }) => 
                   </span>
                   <span className="text-[11px] text-[#065F46] font-medium">JWT • 7d</span>
                 </label>
+              )}
+
+              {/* Inline Error/Success Feedback right above Submit for mobile viewport visibility */}
+              {authError && (
+                <div className="p-2.5 rounded-xl bg-[#FDF4FF] border border-[#D946EF]/50 text-[#86198F] text-[12px] font-medium flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-[#D946EF] shrink-0 mt-0.5" />
+                  <span>{authError}</span>
+                </div>
+              )}
+              {authSuccessMsg && (
+                <div className="p-2.5 rounded-xl bg-[#ECFDF5] border border-[#10B981]/50 text-[#065F46] text-[12px] font-medium flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0 mt-0.5" />
+                  <span>{authSuccessMsg}</span>
+                </div>
               )}
 
               {/* Primary CTA Button */}
