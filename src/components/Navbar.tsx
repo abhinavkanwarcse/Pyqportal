@@ -24,10 +24,8 @@ import {
   User,
   Users,
   GraduationCap,
-  Smartphone,
 } from 'lucide-react';
 import { getStreakAndNotifications } from '../services/api.js';
-import { isCapacitorApk } from '../services/nativeBridge.js';
 import {
   dispatchMobileNotification,
   requestMobileNotificationPermission,
@@ -474,27 +472,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </div>
               )}
             </div>
-
-            {!isCapacitorApk() && (
-              <a
-                id="navbar-download-apk"
-                href={
-                  ((import.meta as any).env?.VITE_ANDROID_APK_URL as string) ||
-                  'https://github.com/abhinavkanwarcse/Pyqportal/releases/latest/download/AcademiaPYQ.apk'
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Download Android App (.apk)"
-                className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition ${
-                  isExamMode
-                    ? 'bg-[#22D3EE]/15 border-[#22D3EE]/40 text-[#22D3EE] hover:bg-[#22D3EE]/25'
-                    : 'bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100'
-                }`}
-              >
-                <Smartphone className="w-3 h-3" />
-                <span className="hidden xl:inline">Get APK</span>
-              </a>
-            )}
 
             {onOpenProModal && (
               <button
