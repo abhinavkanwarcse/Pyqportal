@@ -66,7 +66,7 @@ flowchart LR
 | **Pro Vault & Direct UPI Checkout** | Zero-fee **Full-Screen Direct UPI QR + 12-Digit UTR** payment flow (`PaymentCheckoutSheet`) with installed UPI app intent launcher and Admin approval workflow. |
 | **Study Circles, Voice Calls & Mentorship** | Real-time Socket.IO 1-on-1 DMs, **Peer-to-Peer WebRTC Voice Calling** (mute, live timer, taskbar ring alerts & automatic call logs), study group chats (with PYQ cards, AI Quiz cards, and local file attachments up to `25 MB`), plus senior mentor bookings & doubt threads. |
 | **Year & Branch Leaderboard** | Separate **Year-wise (`1st Year`–`4th Year`)** and **Branch-wise** campus rankings with masked student emails for privacy. |
-| **Android APK & Mobile Settings** | Native Android launcher icon & splash screen, **Android Taskbar Notifications** (`@capacitor/local-notifications`), **Native Share Sheet** (`@capacitor/share`), external PDF viewer/downloader (`@capacitor/browser`), hardware back-button guard (`@capacitor/app`), and an **In-App Update Checker** (`ApkUpdateChecker`). |
+| **Android APK & Mobile Settings** | Native Android launcher icon & splash screen, **WhatsApp-style Native PDF Opener & Downloader** (`DownloadManager` + `Intent.ACTION_VIEW`), **Android Taskbar Notifications** (`@capacitor/local-notifications`), **Native Share Sheet** (`@capacitor/share`), hardware back-button guard (`@capacitor/app`), and an **In-App Update Checker** (`ApkUpdateChecker`). |
 | **Day & Night (Exam) Themes** | Defaults to **Day Mode**, with optional **Night (Exam) Mode** toggle, frosted-glass cards, responsive mobile bottom navigation (`320px` to desktop), and font-size scaling in Settings. |
 
 ---
@@ -119,7 +119,7 @@ Pyqportal/
     ├── services/
     │   ├── api.ts                         # Typed API client, XHR upload progress & Bearer auth
     │   ├── mobileNotifications.ts         # Android taskbar & PWA notification bridge
-    │   ├── nativeBridge.ts                # Capacitor Share Sheet & Browser PDF/download bridge
+    │   ├── nativeBridge.ts                # Capacitor Share Sheet, Browser & Android native PDF open/download
     │   └── offlineVault.ts                # Offline PDF storage helper
     ├── components/
     │   ├── arena/                         # FullScreenArenaShell, ScenarioGauntletGame, BranchChallengeGame
@@ -225,13 +225,13 @@ The generated APK is saved at:
 
 Use this flow when presenting AcademiaPYQ to faculty or evaluators:
 
-1. **Landing Page & Theme Toggle:** Show the interactive study-room hero, **Day Mode vs. Night (Exam) Mode**, and the **Download Android APK** CTA.
+1. **Landing Page & Theme Toggle:** Show the interactive study-room hero, **Day Mode** default vs. **Night (Exam) Mode**, and the **Download Android APK** button right below **Try 5-Min AI Quiz**.
 2. **Campus Authentication (Email OTP):** Create an `@iiitnr.edu.in` account with **6-digit Email OTP** verification, then sign in with password + JWT (unregistered emails are blocked from direct login).
 3. **PYQ Vault & Auto-Attributed Upload:** Filter by Branch/Semester, open a PDF, and upload a new note—showing that the uploader's profile name is attached automatically.
 4. **AI Study Tools & Brain Arena:** Generate a 5-Min AI Quiz from a PDF, then launch the full-screen `100dvh` **3-in-1 Brain Gauntlet** to unlock a locked paper and earn leaderboard points.
 5. **Real-Time Study Circles, Voice Call & Leaderboard:** Send a friend request / message in Study Circles (Socket.IO), place a **1-on-1 WebRTC Voice Call** with live timer & chat call log, and show the **Year-wise & Branch-wise Leaderboard**.
 6. **Direct UPI Checkout & Admin Panel:** Submit a 12-digit UTR in the Pro Pass checkout sheet, switch to Admin Mode with `ADMIN_SECRET_KEY`, approve the payment, and toggle resource access tiers.
-7. **Native Android APK:** Show the installed app with custom icon, taskbar notification, and native Share Sheet.
+7. **Native Android APK:** Show the installed app with custom icon, native PDF Open & Download, taskbar notifications, and native Share Sheet.
 
 ---
 
