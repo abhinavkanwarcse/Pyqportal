@@ -45,9 +45,10 @@ Before exams, students typically search across scattered WhatsApp groups, Google
 flowchart LR
     Web["Web / PWA Client<br/>(React 19 + Vite 6)"] -->|"REST API + Socket.IO"| Server["Express + Socket.IO Server<br/>(Render / Node.js)"]
     APK["Android APK<br/>(Capacitor 9 WebView + Native Plugins)"] -->|"HTTPS + WebSocket"| Server
+    Web <-->|"WebRTC P2P Voice"| APK
     Server -->|"Mongoose ODM"| DB[("MongoDB Atlas<br/>Users, PYQs, Chats, QuizRuns")]
     Server -->|"Structured Prompts"| AI["Google Gemini AI<br/>(@google/genai)"]
-    APK -->|"Native Bridge"| Native["Android Taskbar Notifications,<br/>Share Sheet, Chrome Custom Tabs"]
+    APK -->|"Native Bridge"| Native["Android Taskbar Notifications,<br/>Mic, Share Sheet, Custom Tabs"]
 ```
 
 ---
@@ -63,7 +64,7 @@ flowchart LR
 | **AI Study Concierge & PDF Quizzer** | Ask subject doubts or generate 5-minute MCQ practice quizzes directly from uploaded PYQ PDFs using Google Gemini (`pdf-parse` + `@google/genai`). |
 | **Exam Planner & Streaks** | Track Unit `1–5` syllabus completion per branch/semester and maintain daily study streaks. |
 | **Pro Vault & Direct UPI Checkout** | Zero-fee **Full-Screen Direct UPI QR + 12-Digit UTR** payment flow (`PaymentCheckoutSheet`) with installed UPI app intent launcher and Admin approval workflow. |
-| **Study Circles & Mentorship Q&A** | Real-time Socket.IO 1-on-1 DMs and study group chats (supporting PYQ cards, AI Quiz cards, and local file attachments up to `25 MB`), plus senior mentor bookings & doubt threads. |
+| **Study Circles, Voice Calls & Mentorship** | Real-time Socket.IO 1-on-1 DMs, **Peer-to-Peer WebRTC Voice Calling** (mute, live timer, taskbar ring alerts & automatic call logs), study group chats (with PYQ cards, AI Quiz cards, and local file attachments up to `25 MB`), plus senior mentor bookings & doubt threads. |
 | **Year & Branch Leaderboard** | Separate **Year-wise (`1st Year`–`4th Year`)** and **Branch-wise** campus rankings with masked student emails for privacy. |
 | **Android APK & Mobile Settings** | Native Android launcher icon & splash screen, **Android Taskbar Notifications** (`@capacitor/local-notifications`), **Native Share Sheet** (`@capacitor/share`), external PDF viewer/downloader (`@capacitor/browser`), hardware back-button guard (`@capacitor/app`), and an **In-App Update Checker** (`ApkUpdateChecker`). |
 | **Day & Night (Exam) Themes** | Defaults to **Day Mode**, with optional **Night (Exam) Mode** toggle, frosted-glass cards, responsive mobile bottom navigation (`320px` to desktop), and font-size scaling in Settings. |
@@ -86,7 +87,7 @@ flowchart LR
 | Layer | Technologies |
 | :--- | :--- |
 | **Frontend** | React 19, TypeScript 5.8, Vite 6, Tailwind CSS v4, Framer Motion, Lucide React, `react-markdown`, KaTeX, `socket.io-client` |
-| **Mobile (Android)** | Capacitor 9 (`@capacitor/core`, `@capacitor/android`, `@capacitor/app`, `@capacitor/local-notifications`, `@capacitor/share`, `@capacitor/browser`) |
+| **Mobile (Android)** | Capacitor 9 (`@capacitor/core`, `@capacitor/android`, `@capacitor/app`, `@capacitor/local-notifications`, `@capacitor/share`, `@capacitor/browser`), WebRTC Audio + `RECORD_AUDIO` |
 | **Backend** | Node.js, Express 4, Socket.IO, `express-rate-limit`, `bcryptjs`, `jsonwebtoken`, `multer` |
 | **Database & AI** | MongoDB Atlas + Mongoose 9, Google Gemini SDK (`@google/genai`), `pdf-parse`, `zod` |
 | **Hosting & Releases** | Render (Web Service + Backend API) & GitHub Releases (Android APK distribution) |
@@ -124,6 +125,7 @@ Pyqportal/
     │   ├── arena/                         # FullScreenArenaShell, ScenarioGauntletGame, BranchChallengeGame
     │   ├── ApkUpdateChecker.tsx           # Optional GitHub Releases update modal inside APK
     │   ├── PaymentCheckoutSheet.tsx       # Full-screen Direct UPI QR + 12-digit UTR checkout
+    │   ├── VoiceCallModal.tsx             # Full-screen 100dvh WebRTC 1-on-1 voice call HUD
     │   ├── SettingsView.tsx               # Notifications, font scale, share & APK download
     │   └── ...                            # Dashboard, ResourceBrowser, AiStudyHelper, SocialCircleView, AdminDashboard
     ├── App.tsx                            # Main portal shell, lazy-loaded views, footer & navigation
@@ -227,7 +229,7 @@ Use this flow when presenting AcademiaPYQ to faculty or evaluators:
 2. **Campus Authentication (Email OTP):** Create an `@iiitnr.edu.in` account with **6-digit Email OTP** verification, then sign in with password + JWT (unregistered emails are blocked from direct login).
 3. **PYQ Vault & Auto-Attributed Upload:** Filter by Branch/Semester, open a PDF, and upload a new note—showing that the uploader's profile name is attached automatically.
 4. **AI Study Tools & Brain Arena:** Generate a 5-Min AI Quiz from a PDF, then launch the full-screen `100dvh` **3-in-1 Brain Gauntlet** to unlock a locked paper and earn leaderboard points.
-5. **Real-Time Study Circles & Leaderboard:** Send a friend request / message in Study Circles (Socket.IO) and show the **Year-wise & Branch-wise Leaderboard**.
+5. **Real-Time Study Circles, Voice Call & Leaderboard:** Send a friend request / message in Study Circles (Socket.IO), place a **1-on-1 WebRTC Voice Call** with live timer & chat call log, and show the **Year-wise & Branch-wise Leaderboard**.
 6. **Direct UPI Checkout & Admin Panel:** Submit a 12-digit UTR in the Pro Pass checkout sheet, switch to Admin Mode with `ADMIN_SECRET_KEY`, approve the payment, and toggle resource access tiers.
 7. **Native Android APK:** Show the installed app with custom icon, taskbar notification, and native Share Sheet.
 
