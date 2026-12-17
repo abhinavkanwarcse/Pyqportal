@@ -198,8 +198,8 @@ export function getCurrentUserVoterKey(): string {
       const parts = token.split('.');
       if (parts.length === 3) {
         const payload = JSON.parse(atob(parts[1])) as { id?: string; email?: string };
-        if (payload.id) return `user:${payload.id}`;
         if (payload.email) return `email:${payload.email.toLowerCase()}`;
+        if (payload.id) return `user:${payload.id}`;
       }
     } catch {
       // ignore decode error

@@ -32,6 +32,7 @@ import {
   isResourceBookmarked,
   toggleResourceBookmark,
 } from '../services/api.js';
+import { isCapacitorApk, openExternalUrl } from '../services/nativeBridge.js';
 
 interface ResourceCardProps {
   resource: ResourceDoc;
@@ -100,6 +101,23 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
     if (!navigator.onLine && isOfflineSaved) {
       e.preventDefault();
       await openOfflineResource(resource._id);
+      return;
+    }
+    if (isCapacitorApk()) {
+      e.preventDefault();
+      await openExternalUrl(viewUrl);
+    }
+  };
+
+  const handleDownloadClick = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!navigator.onLine && isOfflineSaved) {
+      e.preventDefault();
+      await openOfflineResource(resource._id);
+      return;
+    }
+    if (isCapacitorApk()) {
+      e.preventDefault();
+      await openExternalUrl(downloadUrl);
     }
   };
 
@@ -384,6 +402,7 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
             id={`download-resource-${resource._id}`}
             href={downloadUrl}
             download
+            onClick={handleDownloadClick}
             className="p-1.5 text-slate-500 dark:text-[#CBD5E1] hover:text-indigo-600 dark:hover:text-[#F8FAFC] hover:bg-indigo-50 dark:hover:bg-[#111827] rounded-lg transition border border-slate-200 dark:border-[#334155] dark:bg-[#090D16]"
             title="Download document file"
           >
@@ -606,6 +625,7 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
               id={`download-resource-${resource._id}`}
               href={downloadUrl}
               download
+              onClick={handleDownloadClick}
               className="p-1 sm:p-1.5 text-slate-500 dark:text-[#CBD5E1] hover:text-indigo-600 dark:hover:text-[#F8FAFC] hover:bg-indigo-50 dark:hover:bg-[#111827] rounded-lg transition border border-slate-200 dark:border-[#334155] dark:bg-[#090D16] shrink-0"
               title="Download document file"
             >

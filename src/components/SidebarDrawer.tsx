@@ -26,9 +26,11 @@ import {
   User,
   Users,
   Settings,
+  Share2,
 } from 'lucide-react';
 import { NavSection } from './Navbar.js';
 import { ServerStatus } from '../types.js';
+import { shareAcademiaApp } from '../services/nativeBridge.js';
 import {
   disableBiometricPasskey,
   enableBiometricPasskey,
@@ -600,6 +602,17 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
               </span>
             </div>
           </div>
+
+          {/* Share App via Native Share Sheet */}
+          <button
+            id="sidebar-share-app-btn"
+            type="button"
+            onClick={() => void shareAcademiaApp()}
+            className="w-full flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl bg-indigo-50 dark:bg-[#22D3EE]/15 hover:bg-indigo-100 dark:hover:bg-[#22D3EE]/25 text-indigo-700 dark:text-[#22D3EE] border border-indigo-200 dark:border-[#22D3EE]/40 text-xs font-bold transition shadow-2xs cursor-pointer"
+          >
+            <Share2 className="w-4 h-4" />
+            <span>Share App Link</span>
+          </button>
 
           {/* Dedicated Logout Option */}
           <button

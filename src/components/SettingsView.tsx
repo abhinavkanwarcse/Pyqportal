@@ -26,6 +26,7 @@ import {
   dispatchMobileNotification,
   requestMobileNotificationPermission,
 } from '../services/mobileNotifications.js';
+import { shareAcademiaApp } from '../services/nativeBridge.js';
 import { getOfflineResourceIds } from '../services/offlineVault.js';
 import {
   disableBiometricPasskey,
@@ -231,21 +232,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
   const handleShareApp = async () => {
     triggerHaptic();
-    const url = typeof window !== 'undefined' ? window.location.origin : 'https://academiapyq.vercel.app';
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: 'AcademiaPYQ — IIIT Naya Raipur PYQ & AI Hub',
-          text: 'Check out AcademiaPYQ for semester PYQs, AI study quizzes, and exam planners!',
-          url,
-        });
-        return;
-      }
-      await navigator.clipboard.writeText(url);
+    const result = await shareAcademiaApp();
+    if (result === 'copied') {
       setShareFeedback('App link copied to clipboard!');
       window.setTimeout(() => setShareFeedback(null), 2500);
-    } catch {
-      // ignore share cancel
     }
   };
 

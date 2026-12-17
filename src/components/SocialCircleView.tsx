@@ -294,11 +294,22 @@ export const SocialCircleView: React.FC<SocialCircleViewProps> = ({
     }
   }, [branch, semester, effectiveAdminKey, myEmail]);
 
-  // Initial loads
+  // Initial loads + periodic refresh for incoming friend requests
   useEffect(() => {
     void refreshFriends();
     void refreshCustomGroups();
     void refreshPeers();
+    const interval = window.setInterval(() => {
+      void refreshFriends();
+    }, 15000);
+    const onFocus = () => {
+      void refreshFriends();
+    };
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
   }, []);
 
   useEffect(() => {

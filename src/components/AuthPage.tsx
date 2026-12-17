@@ -24,6 +24,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { authGoogle, authLogin, authRegister, authResetPassword } from '../services/api.js';
+import { isCapacitorApk } from '../services/nativeBridge.js';
 
 export type AuthBranch = 'CSE' | 'DSAI' | 'ECE';
 
@@ -301,6 +302,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBack, onAuthSuccess }) => 
   const handleGoogleSignIn = () => {
     if (accessGranted || submitting) return;
     setAuthError(null);
+
+    if (isCapacitorApk()) {
+      setIsResetMode(false);
+      setAuthError(
+        'Google Sign-In popups are blocked inside Android WebView & by college Google Workspace. Please sign in or create an account above with your @iiitnr.edu.in email and password.'
+      );
+      return;
+    }
 
     const googleClientId = (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID as string | undefined;
     if (!googleClientId) {

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Download, Sparkles, X } from 'lucide-react';
 import { dispatchMobileNotification } from '../services/mobileNotifications.js';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.1';
 const RELEASE_API_URL =
   ((import.meta as any).env?.VITE_ANDROID_APK_RELEASE_API as string) ||
   'https://api.github.com/repos/abhinavkanwarcse/Pyqportal/releases/latest';
