@@ -30,6 +30,7 @@ import {
   ChevronDown,
   HelpCircle,
   Image as ImageIcon,
+  Smartphone,
 } from 'lucide-react';
 import {
   WallpaperGalleryModal,
@@ -1417,6 +1418,30 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onGetStarted }) => {
                   }`}
                 />
                 <span>Try 5-Min AI Quiz</span>
+              </a>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.48 }}
+              className="w-full"
+            >
+              <a
+                href={
+                  ((import.meta as any).env?.VITE_ANDROID_APK_URL as string) ||
+                  'https://github.com/abhinavkanwarcse/Pyqportal/releases/latest/download/AcademiaPYQ.apk'
+                }
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition ${
+                  isExamMode
+                    ? 'bg-[#22D3EE]/15 border border-[#22D3EE]/50 text-[#22D3EE] hover:bg-[#22D3EE]/25'
+                    : 'bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100'
+                }`}
+              >
+                <Smartphone className="w-4 h-4" />
+                <span>Download Android APK</span>
               </a>
             </motion.div>
           </div>
