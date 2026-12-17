@@ -534,20 +534,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </span>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            {!platformInfo.isApk && (
-              <a
-                href={
-                  ((import.meta as any).env?.VITE_ANDROID_APK_URL as string) ||
-                  'https://github.com/abhinavkanwarcse/Pyqportal/releases/latest/download/AcademiaPYQ.apk'
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700 transition"
-              >
-                <Smartphone className="w-3.5 h-3.5" />
-                <span>Download APK</span>
-              </a>
-            )}
             <button
               type="button"
               onClick={() => void handleShareApp()}
