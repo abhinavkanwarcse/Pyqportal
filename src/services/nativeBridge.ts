@@ -71,6 +71,10 @@ export async function downloadExternalUrl(url: string): Promise<void> {
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
+export const APK_DOWNLOAD_URL =
+  ((import.meta as any).env?.VITE_ANDROID_APK_URL as string) ||
+  'https://github.com/abhinavkanwarcse/Pyqportal/releases/latest/download/AcademiaPYQ.apk';
+
 /**
  * Opens the native Android Share Sheet (WhatsApp, Telegram, Gmail, etc.) inside
  * Capacitor APK, or navigator.share / clipboard on web.
@@ -78,10 +82,21 @@ export async function downloadExternalUrl(url: string): Promise<void> {
 export async function shareAcademiaApp(): Promise<'shared' | 'copied' | 'cancelled'> {
   const title = 'AcademiaPYQ — IIIT Naya Raipur PYQ & AI Hub';
   const text =
-    'Download AcademiaPYQ (Web & Android APK) for semester PYQs, AI study quizzes, exam planners, and campus chat!';
+    `Download AcademiaPYQ (Web & Android APK) for semester PYQs, AI study quizzes, exam planners, and campus chat!\n\n` +
+    `Web Portal: ${LIVE_APP_URL}\n` +
+    `Android APK: ${APK_DOWNLOAD_URL}`;
   const url = LIVE_APP_URL;
 
   if (isCapacitorApk()) {
+    const nativeBridge = (window as any).AcademiaNative;
+    if (nativeBridge && typeof nativeBridge.shareText === 'function') {
+      try {
+        nativeBridge.shareText(title, text);
+        return 'shared';
+      } catch {
+        // Fall through to Capacitor Share plugin
+      }
+    }
     try {
       await Share.share({
         title,

@@ -525,11 +525,22 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
           <button
             id="sidebar-share-app-btn"
             type="button"
-            onClick={() => void shareAcademiaApp()}
+            onClick={async () => {
+              const res = await shareAcademiaApp();
+              if (res === 'copied') {
+                const btn = document.getElementById('sidebar-share-app-label');
+                if (btn) {
+                  btn.textContent = 'App Link Copied!';
+                  window.setTimeout(() => {
+                    btn.textContent = 'Share App Link';
+                  }, 2200);
+                }
+              }
+            }}
             className="w-full flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl bg-indigo-50 dark:bg-[#22D3EE]/15 hover:bg-indigo-100 dark:hover:bg-[#22D3EE]/25 text-indigo-700 dark:text-[#22D3EE] border border-indigo-200 dark:border-[#22D3EE]/40 text-xs font-bold transition shadow-2xs cursor-pointer"
           >
             <Share2 className="w-4 h-4" />
-            <span>Share App Link</span>
+            <span id="sidebar-share-app-label">Share App Link</span>
           </button>
 
           {/* Dedicated Logout Option */}
