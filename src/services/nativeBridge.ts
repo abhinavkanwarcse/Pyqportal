@@ -9,16 +9,28 @@ export function isCapacitorApk(): boolean {
 
 /**
  * Opens a PDF, external page, or Google Drive link using Capacitor Browser (Chrome Custom Tabs)
- * inside the Android APK.
+ * inside the Android APK. Uses Google Docs Viewer for PDF/Office files so Android renders them inline.
  */
-export async function openExternalUrl(url: string): Promise<void> {
+export async function openExternalUrl(url: string, rawFileUrl?: string): Promise<void> {
   if (!url || url === '#') return;
   if (isCapacitorApk()) {
+    const checkTarget = (rawFileUrl || url).toLowerCase();
+    const isDocument =
+      checkTarget.includes('.pdf') ||
+      checkTarget.includes('.docx') ||
+      checkTarget.includes('.doc') ||
+      checkTarget.includes('.pptx') ||
+      checkTarget.includes('.ppt');
+    const targetUrl =
+      isDocument && !checkTarget.includes('drive.google.com')
+        ? `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`
+        : url;
+
     try {
-      await Browser.open({ url });
+      await Browser.open({ url: targetUrl });
       return;
     } catch {
-      window.location.href = url;
+      window.location.href = targetUrl;
       return;
     }
   }

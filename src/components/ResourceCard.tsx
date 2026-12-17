@@ -105,7 +105,7 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
     }
     if (isCapacitorApk()) {
       e.preventDefault();
-      await openExternalUrl(viewUrl);
+      await openExternalUrl(viewUrl, resource.fileUrl);
     }
   };
 
