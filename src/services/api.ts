@@ -630,11 +630,24 @@ export async function authSendOtp(payload: {
   email: string;
   name?: string;
 }): Promise<{ success: boolean; message: string; mode?: string }> {
-  const response = await fetch(`${API_BASE_URL}/auth/send-otp`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 18000);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}/auth/send-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      throw new Error('OTP request timed out. Please try again or check server email configuration.');
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.success) {

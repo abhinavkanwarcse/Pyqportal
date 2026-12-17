@@ -53,27 +53,67 @@ export async function sendOtpEmail(
     return { delivered: true, mode: 'resend' };
   }
 
-  // 2. Standard SMTP / Gmail App Password
+  // 2. Brevo HTTP API (optional, works over HTTPS port 443 on Render)
+  const brevoKey = process.env.BREVO_API_KEY?.trim();
+  if (brevoKey) {
+    const senderEmail = process.env.SMTP_USER?.trim() || 'noreply@academiapyq.app';
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'api-key': brevoKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        sender: { name: 'AcademiaPYQ', email: senderEmail },
+        to: [{ email: toEmail, name: safeName }],
+        subject,
+        htmlContent: html,
+        textContent: text,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Brevo email delivery failed: ${errText}`);
+    }
+    return { delivered: true, mode: 'resend' };
+  }
+
+  // 3. Standard SMTP / Gmail App Password (with strict timeouts so Render never hangs)
   const smtpUser = process.env.SMTP_USER?.trim();
   const smtpPass = process.env.SMTP_PASS?.trim();
   if (smtpUser && smtpPass) {
+    const port = Number(process.env.SMTP_PORT) || 587;
     const transporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST?.trim() || 'smtp.gmail.com',
-      port: Number(process.env.SMTP_PORT) || 465,
-      secure: (Number(process.env.SMTP_PORT) || 465) === 465,
+      port,
+      secure: port === 465,
+      connectionTimeout: 7000,
+      greetingTimeout: 7000,
+      socketTimeout: 10000,
       auth: {
         user: smtpUser,
         pass: smtpPass,
       },
     });
-    await transporter.sendMail({
-      from: process.env.SMTP_FROM?.trim() || `"AcademiaPYQ" <${smtpUser}>`,
-      to: toEmail,
-      subject,
-      text,
-      html,
-    });
-    return { delivered: true, mode: 'smtp' };
+    try {
+      await transporter.sendMail({
+        from: process.env.SMTP_FROM?.trim() || `"AcademiaPYQ" <${smtpUser}>`,
+        to: toEmail,
+        subject,
+        text,
+        html,
+      });
+      return { delivered: true, mode: 'smtp' };
+    } catch (smtpErr: any) {
+      const msg = String(smtpErr?.message || smtpErr || '');
+      if (/timeout|ETIMEDOUT|ECONNREFUSED|ENETUNREACH/i.test(msg)) {
+        throw new Error(
+          'SMTP connection timed out on server (Render blocks outbound SMTP ports 465/587 on free tier). Add RESEND_API_KEY or BREVO_API_KEY in Render Environment to send OTPs over HTTPS.'
+        );
+      }
+      throw smtpErr;
+    }
   }
 
   // 3. Unconfigured in production -> fail closed so fake emails cannot register
