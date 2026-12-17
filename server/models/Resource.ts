@@ -38,6 +38,7 @@ export interface IResource extends Document {
   year?: number;
   fileUrl: string;
   uploadedBy: Types.ObjectId | IUser;
+  uploaderName?: string;
   upvotes: number;
   upvotedBy?: string[];
   accessTier?: AccessTier;
@@ -111,6 +112,11 @@ const ResourceSchema = new Schema<IResource>(
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: false,
+    },
+    uploaderName: {
+      type: String,
+      trim: true,
+      default: "",
     },
     upvotes: {
       type: Number,

@@ -70,63 +70,16 @@ function isUserOnline(userKey: string): boolean {
   return Boolean(sockets && sockets.size > 0);
 }
 
-// Default IIIT-NR classmates for offline/in-memory fallback
-const FALLBACK_PEERS = [
-  {
-    userKey: 'email:aarav.sharma@iiitnr.edu.in',
-    name: 'Aarav Sharma',
-    email: 'aarav.sharma@iiitnr.edu.in',
-    handle: '@aarav_cse',
-    branch: 'CSE',
-    semester: 5,
-    points: 420,
-  },
-  {
-    userKey: 'email:ananya.verma@iiitnr.edu.in',
-    name: 'Ananya Verma',
-    email: 'ananya.verma@iiitnr.edu.in',
-    handle: '@ananya_dsai',
-    branch: 'DSAI',
-    semester: 5,
-    points: 385,
-  },
-  {
-    userKey: 'email:rohan.kulkarni@iiitnr.edu.in',
-    name: 'Rohan Kulkarni',
-    email: 'rohan.kulkarni@iiitnr.edu.in',
-    handle: '@rohan_ece',
-    branch: 'ECE',
-    semester: 6,
-    points: 340,
-  },
-  {
-    userKey: 'email:ishita.patel@iiitnr.edu.in',
-    name: 'Ishita Patel',
-    email: 'ishita.patel@iiitnr.edu.in',
-    handle: '@ishita_cse',
-    branch: 'CSE',
-    semester: 3,
-    points: 310,
-  },
-  {
-    userKey: 'email:vikram.nair@iiitnr.edu.in',
-    name: 'Vikramaditya Nair',
-    email: 'vikram.nair@iiitnr.edu.in',
-    handle: '@vikram_dsai',
-    branch: 'DSAI',
-    semester: 4,
-    points: 285,
-  },
-  {
-    userKey: 'email:sudeeshna.rao@iiitnr.edu.in',
-    name: 'Sudeeshna Rao',
-    email: 'sudeeshna.rao@iiitnr.edu.in',
-    handle: '@sudeeshna_dsai',
-    branch: 'DSAI',
-    semester: 2,
-    points: 105,
-  },
-];
+// Offline/in-memory fallback peers (empty: only real registered users are shown)
+const FALLBACK_PEERS: Array<{
+  userKey: string;
+  name: string;
+  email: string;
+  handle: string;
+  branch: string;
+  semester: number;
+  points: number;
+}> = [];
 
 // In-memory stores when MongoDB is disconnected
 const memoryFriendships: any[] = [];
@@ -180,50 +133,8 @@ const memoryGroups: any[] = [
   },
 ];
 
-const seededMemoryForUsers = new Set<string>();
-
-function ensureMemorySeedForUser(userKey: string, name = 'Campus Student') {
-  if (!userKey || seededMemoryForUsers.has(userKey)) return;
-  seededMemoryForUsers.add(userKey);
-
-  // Pre-accept 1 friend + 1 incoming friend request for instant demo
-  const hasAny = memoryFriendships.some(
-    (f) => f.requesterKey === userKey || f.recipientKey === userKey
-  );
-  if (!hasAny) {
-    memoryFriendships.push(
-      {
-        _id: `fr-seed-1-${Date.now()}`,
-        requesterKey: 'email:aarav.sharma@iiitnr.edu.in',
-        requesterName: 'Aarav Sharma',
-        requesterEmail: 'aarav.sharma@iiitnr.edu.in',
-        requesterBranch: 'CSE',
-        requesterSemester: 5,
-        recipientKey: userKey,
-        recipientName: name,
-        recipientEmail: '',
-        recipientBranch: 'CSE',
-        recipientSemester: 3,
-        status: 'accepted',
-        createdAt: new Date().toISOString(),
-      },
-      {
-        _id: `fr-seed-2-${Date.now()}`,
-        requesterKey: 'email:ishita.patel@iiitnr.edu.in',
-        requesterName: 'Ishita Patel',
-        requesterEmail: 'ishita.patel@iiitnr.edu.in',
-        requesterBranch: 'CSE',
-        requesterSemester: 3,
-        recipientKey: userKey,
-        recipientName: name,
-        recipientEmail: '',
-        recipientBranch: 'CSE',
-        recipientSemester: 3,
-        status: 'pending',
-        createdAt: new Date().toISOString(),
-      }
-    );
-  }
+function ensureMemorySeedForUser(_userKey: string, _name = 'Campus Student') {
+  // No-op: fake demo friendships disabled; only real user requests are stored.
 }
 
 function getDmThreadKey(a: string, b: string): string {

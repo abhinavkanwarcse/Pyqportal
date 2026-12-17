@@ -64,6 +64,7 @@ export interface ResourceDoc {
   year?: number;
   fileUrl: string;
   uploadedBy: UserDoc | string;
+  uploaderName?: string;
   upvotes: number;
   upvotedBy?: string[];
   accessTier?: AccessTier;
@@ -98,6 +99,7 @@ export interface UploadResourcePayload {
   fileUrl: string;
   uploadedBy?: string;
   contributorName?: string;
+  contributorEmail?: string;
 }
 
 export interface FilterParams {

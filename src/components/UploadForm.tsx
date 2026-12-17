@@ -55,10 +55,43 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
   const [isDragging, setIsDragging] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadStage, setUploadStage] = useState('');
-  const [contributorName, setContributorName] = useState('Anurag Dewangan');
-  const [uploadedBy, setUploadedBy] = useState<string>(
-    users.length > 0 ? users[0]._id : ''
+  const loggedInProfile = (() => {
+    try {
+      const token =
+        localStorage.getItem('academia_token') ||
+        sessionStorage.getItem('academia_token');
+      if (token) {
+        const parts = token.split('.');
+        if (parts.length === 3) {
+          const decoded = JSON.parse(atob(parts[1])) as {
+            id?: string;
+            _id?: string;
+            name?: string;
+            email?: string;
+          };
+          if (decoded.email || decoded.name || decoded.id) {
+            return decoded;
+          }
+        }
+      }
+      const raw = localStorage.getItem('academia_user');
+      if (raw) {
+        return JSON.parse(raw) as { id?: string; _id?: string; name?: string; email?: string };
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  })();
+
+  const [contributorName, setContributorName] = useState(
+    () => (loggedInProfile?.name && loggedInProfile.name.trim()) || ''
   );
+  const matchedUser = loggedInProfile?.email
+    ? users.find((u) => u.email?.toLowerCase() === loggedInProfile.email?.toLowerCase())
+    : undefined;
+  const resolvedUploaderId =
+    matchedUser?._id || loggedInProfile?._id || loggedInProfile?.id || '';
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -197,8 +230,9 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
         formData.append('courseType', courseType);
         formData.append('year', String(year));
         formData.append('file', selectedFile);
-        if (uploadedBy) formData.append('uploadedBy', uploadedBy);
+        if (resolvedUploaderId) formData.append('uploadedBy', resolvedUploaderId);
         if (contributorName.trim()) formData.append('contributorName', contributorName.trim());
+        if (loggedInProfile?.email) formData.append('contributorEmail', loggedInProfile.email);
 
         await createResource(formData, (percent) => {
           setUploadProgress(percent);
@@ -223,8 +257,9 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
           courseType,
           year: Number(year),
           fileUrl: fileUrl.trim(),
-          uploadedBy: uploadedBy || (users[0] ? users[0]._id : undefined),
+          uploadedBy: resolvedUploaderId || undefined,
           contributorName: contributorName.trim() || undefined,
+          contributorEmail: loggedInProfile?.email || undefined,
         };
 
         await createResource(payload);
@@ -446,37 +481,7 @@ export const UploadForm: React.FC<UploadFormProps> = ({ users, onSuccess, onCanc
           </div>
         </div>
 
-        {/* 5. Contributor Name */}
-        <div>
-          <label className="block text-[11px] sm:text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1">
-            Contributor Name
-          </label>
-          {users.length > 0 ? (
-            <select
-              id="resource-uploader-select"
-              value={uploadedBy}
-              onChange={(e) => setUploadedBy(e.target.value)}
-              className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition"
-            >
-              {users.map((u) => (
-                <option key={u._id} value={u._id}>
-                  {u.name} ({u.role} - {u.department || 'Student'})
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              id="resource-contributor-name-input"
-              type="text"
-              placeholder="e.g. Anurag Dewangan"
-              value={contributorName}
-              onChange={(e) => setContributorName(e.target.value)}
-              className="w-full min-h-[42px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition"
-            />
-          )}
-        </div>
-
-        {/* 6. File / Link Upload Section */}
+        {/* 5. File / Link Upload Section */}
         <div className="space-y-2.5 pt-1">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200">

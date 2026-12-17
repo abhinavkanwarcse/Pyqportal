@@ -1,192 +1,240 @@
 # AcademiaPYQ
 
-**An Academic Resource Hub, Gamified PYQ Repository & AI Study Companion for IIIT Naya Raipur**
+**Academic Resource Hub, Gamified PYQ Repository, AI Study Companion & Campus Android App for IIIT Naya Raipur**
 
-AcademiaPYQ is a full-stack web and PWA platform built for engineering students (**CSE**, **DSAI**, and **ECE**, **Semesters 1–8**). It solves the scattered-notes problem before exams by combining a verified Previous Year Question (PYQ) archive, Gemini AI study assistance, gamified brain challenges, peer mentorship, and real-time study groups in one responsive portal.
+AcademiaPYQ is a full-stack web, PWA, and native **Android APK** platform built for engineering students (**CSE**, **DSAI**, and **ECE**, **Semesters 1–8**). It solves the scattered-notes problem before mid-sem and end-sem exams by unifying a verified Previous Year Question (PYQ) archive, Google Gemini AI study tools, gamified brain challenges, real-time study circles, peer mentorship, and campus leaderboards in one responsive portal.
 
-> **Created by:** Anurag Dewangan ,Sudeeshna ,Abhinav Kanwar ,Dimple Stylee ,Pavani Yadav  
-> **Live Demo:** `https://academiapyq.vercel.app` *(update with your deployment link)*
+> **Created by:** Anurag Dewangan, Sudeeshna, Abhinav Kanwar, Pavani Yadav, Dimple Stylee  
+> **Live Web App (Render):** https://academiapyq.onrender.com  
+> **Android App (APK):** [Download AcademiaPYQ.apk (GitHub Releases)](https://github.com/abhinavkanwarcse/Pyqportal/releases/latest/download/AcademiaPYQ.apk)  
+> **Contact:** `anuragdewangan06@gmail.com` • `abhinavkamal889@gmail.com`
 
 ---
 
 ## Table of Contents
 
-- [Why AcademiaPYQ?](#why-academiapyq)
-- [Key Features at a Glance](#key-features-at-a-glance)
-- [How the Application Works](#how-the-application-works)
-- [Security, Anti-Cheat & Engineering Highlights](#security-anti-cheat--engineering-highlights)
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [API Overview](#api-overview)
-- [Local Setup & Running the Project](#local-setup--running-the-project)
-- [Creators & Team](#creators--team)
+- [1. Problem Statement & Solution](#1-problem-statement--solution)
+- [2. System Architecture](#2-system-architecture)
+- [3. Key Features by Module](#3-key-features-by-module)
+- [4. Security, Anti-Cheat & Engineering Highlights](#4-security-anti-cheat--engineering-highlights)
+- [5. Tech Stack](#5-tech-stack)
+- [6. Project Structure](#6-project-structure)
+- [7. API Overview](#7-api-overview)
+- [8. Team Onboarding & Local Setup](#8-team-onboarding--local-setup)
+- [9. Android APK Build Guide (Capacitor)](#9-android-apk-build-guide-capacitor)
+- [10. Presentation Demo Walkthrough](#10-presentation-demo-walkthrough)
+- [11. Creators & Team](#11-creators--team)
 
 ---
 
-## Why AcademiaPYQ?
+## 1. Problem Statement & Solution
 
-Before mid-sem and end-sem exams, students typically hunt across WhatsApp groups and shared drives for old question papers, solutions, and lab manuals. **AcademiaPYQ** centralizes all academic materials by branch and semester while encouraging active learning:
+Before exams, students typically search across scattered WhatsApp groups, Google Drives, and senior folders for old question papers, solutions, and lab manuals—often without knowing which syllabus or semester a file belongs to.
 
-- **Students** automatically see resources for their own semester, can bookmark/save papers offline, ask doubts, and unlock bonus study packs by solving AI-generated brain challenges.
-- **Contributors** earn leaderboard points and badges for uploading verified PYQs, answering peer doubts, and completing daily quizzes.
-- **Administrators** have a secret-key-protected dashboard to moderate uploads, approve UPI Pro requests, and manage portal health.
+**AcademiaPYQ** solves this with three role-focused workflows:
 
----
-
-## Key Features at a Glance
-
-| Module | What It Does |
-| :--- | :--- |
-| **PYQ & Notes Vault** | Browse, search, and filter PYQs, Lecture Notes, Lab Manuals, and Syllabi by **Branch**, **Semester (1–8)**, **Subject Code**, and **Access Tier** (`Free`, `Game Unlocks`, `Pro Vault`). |
-| **Full-Screen Brain Arena (`100dvh`)** | Unlock `PLAY TO UNLOCK` milestone papers by clearing the **3-in-1 Scenario & IQ Gauntlet** (Detective Alibi Clue Cards + Hard Number Series + Paheli/Logic Paradox) within `60s` (`2/3` to unlock, `3/3` for **Perfect Sweep**). |
-| **Branch Challenge Quiz** | `10`-question Gemini AI engineering quiz (`4` Easy, `4` Medium, `2` Hard) tailored to **CSE**, **DSAI**, or **ECE** with syntax-highlighted code snippets and a `2`-run/day IST point cap. |
-| **AI Study Concierge & PDF Quizzer** | Ask subject questions or upload/select a PYQ PDF to generate explanations and 5-minute MCQ practice quizzes using Google Gemini. |
-| **Exam Planner, Daily Quiz & Streaks** | Track Unit 1–5 syllabus completion, play the Daily Mixed Quiz (midnight IST reset), and maintain daily study streaks. |
-| **Pro Vault, Direct UPI & Scanner** | Unlock Pro reference books via zero-fee **Full-Screen Direct UPI QR + 12-Digit UTR** checkout (`PaymentCheckoutSheet`), share PYQs via QR codes, and scan handwritten notes. |
-| **Study Circles & Mentorship Q&A** | Real-time Socket.io 1-on-1 DMs and study group chats (with PYQ, AI Quiz, and local file attachments up to `25 MB`), plus senior mentor bookings & Q&A threads. |
-| **Year/Branch Leaderboard & Admin Panel** | **Year-wise (`1st Year`–`4th Year`)** and **Branch-wise** campus rankings with masked student emails, plus an `ADMIN_SECRET_KEY` dashboard to toggle any resource (`Free` / `Game Lock` / `Pro Lock`), approve UTR payments, and moderate uploads. |
-| **Day & Night (Exam) Themes** | Dual-mode UI with frosted-glass cards, responsive mobile bottom navigation, and full `320px`-to-desktop support. |
+- **Students:** Automatically see PYQs, notes, and lab manuals for their branch & semester, save papers offline, ask subject doubts, practice with AI-generated MCQs, and unlock bonus study packs by winning brain games.
+- **Contributors:** Upload verified PDFs or links (automatically credited to their logged-in student profile via JWT) and earn leaderboard points (`+50` per upload, `+2` per upvote, `+10` for 80%+ AI Quiz scores).
+- **Administrators:** Use an `ADMIN_SECRET_KEY`-protected dashboard to moderate uploads, toggle any resource tier (`Free`, `Game Unlock`, `Pro Vault`), approve Direct UPI Pro Pass requests, and monitor database health.
 
 ---
 
-## How the Application Works
+## 2. System Architecture
 
-1. **Landing & Customization** — Students arrive at an interactive study-room landing page with Day/Exam theme switching and room customization.
-2. **Campus Authentication** — Sign in with an `@iiitnr.edu.in` account (Google OAuth or email/password) or use a signed **Student Pass** guest session.
-3. **Explore & Study** — The main vault auto-filters to the student's current semester. Papers can be viewed in-browser, downloaded, bookmarked, or cached offline.
-4. **Play to Unlock & Compete** — Locked milestone papers open the Full-Screen Brain Arena (`100dvh`). Winning awards leaderboard points (`+15` / `+30` PTS), unlocks the PDF immediately, and updates rankings in real time.
-
----
-
-## Security, Anti-Cheat & Engineering Highlights
-
-- **Single-Use Server Grading (`QuizRun`):** All AI quiz answers and explanations remain strictly on the server inside a TTL-indexed MongoDB `QuizRun` document (`15`-minute expiry). `POST /api/ai/grade-run` locks `used: true` atomically and caches `gradedResult` so network retries are idempotent and cannot farm points.
-- **Pure-Math Verification:** Gemini-generated number series are verified server-side using pure TypeScript evaluators (`polynomial`, `alternating`, `prime_jump`) without `eval()` or `new Function()`.
-- **Shared AI Question Pool (`CachedQuestionBatch`):** Verified Gemini batches are cached in MongoDB (24h TTL) so high-concurrency exam-night traffic stays fast even if external AI rate limits trigger.
-- **Rate Limiting & Privacy:** `app.set('trust proxy', 1)` with split `express-rate-limit` rules (`8 req/min` on AI generation, `20 req/min` on grading/auth), JWT verification, and masked student emails (`abhinav***@iiitnr.edu.in`) on public leaderboards.
-- **Mobile & PWA Resilience:** `100dvh` full-screen arenas, `env(safe-area-inset-*)` padding, `popstate` back-button exit confirmation, and `window.visualViewport` keyboard offset handling for iOS Safari & Android.
-
----
-
-## Tech Stack
-
-| Layer | Technologies |
-| :--- | :--- |
-| **Frontend** | React 19, TypeScript 5.8, Vite 6, Tailwind CSS v4, Framer Motion, Lucide React, `react-markdown`, `socket.io-client` |
-| **Backend** | Node.js, Express 4, Socket.io, `express-rate-limit`, `bcryptjs`, `jsonwebtoken`, `multer` |
-| **Database & AI** | MongoDB + Mongoose 9, Google Gemini SDK (`@google/genai`), `pdf-parse`, `zod` |
-
----
-
-## Project Structure
-
-```text
-Pyqportal/
-├── index.html                           # Mobile viewport & PWA metadata
-├── server.ts                            # Express server, Socket.io, trust proxy & Vite/dist serving
-│
-├── server/
-│   ├── config/db.ts                     # MongoDB Atlas / Mongoose connection
-│   ├── controllers/                     # Auth, admin, leaderboard, resource & user controllers
-│   ├── data/                            # 30+ branch question banks, gauntlet bank & curriculum
-│   ├── middleware/                      # JWT/guest auth, split rate limiters & admin key guard
-│   ├── models/                          # User, Resource, QuizRun (TTL), CachedQuestionBatch, SocialGraph
-│   ├── routes/                          # Modular Express routers (/api/ai, /api/auth, /api/resources, etc.)
-│   └── utils/                           # Gemini client, pure-math verifier, document generator
-│
-└── src/
-    ├── hooks/useVisualViewportOffset.ts # Virtual keyboard offset hook for mobile chat & arenas
-    ├── data/offlinePracticeBank.ts      # Offline Practice Mode fallback bank (0 PTS)
-    ├── services/api.ts                  # Typed API client, health wake-up ping & guest token helper
-    ├── components/
-    │   ├── arena/                       # FullScreenArenaShell, ScenarioGauntletGame, BranchChallengeGame
-    │   └── ...                          # Dashboard, ResourceBrowser, AiStudyHelper, SocialCircleView, AdminDashboard
-    ├── App.tsx                          # Main portal shell, lazy-loaded views & navigation
-    └── index.css                        # Tailwind v4 theme tokens & safe-area utilities
+```mermaid
+flowchart LR
+    Web["Web / PWA Client<br/>(React 19 + Vite 6)"] -->|"REST API + Socket.IO"| Server["Express + Socket.IO Server<br/>(Render / Node.js)"]
+    APK["Android APK<br/>(Capacitor 9 WebView + Native Plugins)"] -->|"HTTPS + WebSocket"| Server
+    Server -->|"Mongoose ODM"| DB[("MongoDB Atlas<br/>Users, PYQs, Chats, QuizRuns")]
+    Server -->|"Structured Prompts"| AI["Google Gemini AI<br/>(@google/genai)"]
+    APK -->|"Native Bridge"| Native["Android Taskbar Notifications,<br/>Share Sheet, Chrome Custom Tabs"]
 ```
 
 ---
 
-## API Overview
+## 3. Key Features by Module
+
+| Module | What It Does |
+| :--- | :--- |
+| **PYQ & Notes Vault** | Browse, search, and filter PYQs, Lecture Notes, Lab Manuals, and Syllabi by **Branch** (`CSE`, `DSAI`, `ECE`, `General`), **Semester (`1–8`)**, **Subject Code**, and **Access Tier** (`Free`, `Game Unlocks`, `Pro Vault`). |
+| **Auto-Attributed Uploads** | Upload PDFs (`multer`) or links with camera note scanning; contributor identity is automatically resolved from the student's verified JWT session (`uploaderName` + `uploadedBy`). |
+| **Full-Screen Brain Arena (`100dvh`)** | Unlock `PLAY TO UNLOCK` milestone papers by clearing the **3-in-1 Scenario & IQ Gauntlet** (Detective Alibi Clue Cards + Number Series + Logic Paradox) within `60s` (`2/3` to unlock, `3/3` for **Perfect Sweep**). |
+| **Branch Challenge & Daily Quiz** | `10`-question Gemini AI engineering quiz (`4` Easy, `4` Medium, `2` Hard) with code syntax highlighting, plus a Daily Mixed Quiz resetting at midnight IST. |
+| **AI Study Concierge & PDF Quizzer** | Ask subject doubts or generate 5-minute MCQ practice quizzes directly from uploaded PYQ PDFs using Google Gemini (`pdf-parse` + `@google/genai`). |
+| **Exam Planner & Streaks** | Track Unit `1–5` syllabus completion per branch/semester and maintain daily study streaks. |
+| **Pro Vault & Direct UPI Checkout** | Zero-fee **Full-Screen Direct UPI QR + 12-Digit UTR** payment flow (`PaymentCheckoutSheet`) with installed UPI app intent launcher and Admin approval workflow. |
+| **Study Circles & Mentorship Q&A** | Real-time Socket.IO 1-on-1 DMs and study group chats (supporting PYQ cards, AI Quiz cards, and local file attachments up to `25 MB`), plus senior mentor bookings & doubt threads. |
+| **Year & Branch Leaderboard** | Separate **Year-wise (`1st Year`–`4th Year`)** and **Branch-wise** campus rankings with masked student emails for privacy. |
+| **Android APK & Mobile Settings** | Native Android launcher icon & splash screen, **Android Taskbar Notifications** (`@capacitor/local-notifications`), **Native Share Sheet** (`@capacitor/share`), external PDF viewer/downloader (`@capacitor/browser`), hardware back-button guard (`@capacitor/app`), and an **In-App Update Checker** (`ApkUpdateChecker`). |
+| **Day & Night (Exam) Themes** | Dual-mode UI with frosted-glass cards, responsive mobile bottom navigation (`320px` to desktop), and font-size scaling in Settings. |
+
+---
+
+## 4. Security, Anti-Cheat & Engineering Highlights
+
+- **JWT-Authenticated Identity:** `@iiitnr.edu.in` login (Email/Password & Google OAuth) and Student Pass sessions are signed with `JWT_SECRET`. Resource uploads and social actions resolve identity server-side from the Bearer token.
+- **Single-Use Server Grading (`QuizRun`):** AI quiz answers and explanations stay strictly on the server inside a TTL-indexed MongoDB `QuizRun` document (`15`-minute expiry). `POST /api/ai/grade-run` atomically marks `used: true` so points cannot be farmed.
+- **Pure-Math Verification:** Gemini-generated number series are verified server-side using deterministic TypeScript evaluators (`polynomial`, `alternating`, `prime_jump`) without `eval()` or `new Function()`.
+- **Shared AI Question Pool (`CachedQuestionBatch`):** Verified Gemini question batches are cached in MongoDB (`24h` TTL) so high-concurrency exam-night traffic stays fast even under external API rate limits.
+- **Rate Limiting & Privacy:** `app.set('trust proxy', 1)` with `express-rate-limit`, `ADMIN_SECRET_KEY` middleware for admin routes, and masked student emails (`abhinav***@iiitnr.edu.in`) on public leaderboards.
+
+---
+
+## 5. Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 19, TypeScript 5.8, Vite 6, Tailwind CSS v4, Framer Motion, Lucide React, `react-markdown`, KaTeX, `socket.io-client` |
+| **Mobile (Android)** | Capacitor 9 (`@capacitor/core`, `@capacitor/android`, `@capacitor/app`, `@capacitor/local-notifications`, `@capacitor/share`, `@capacitor/browser`) |
+| **Backend** | Node.js, Express 4, Socket.IO, `express-rate-limit`, `bcryptjs`, `jsonwebtoken`, `multer` |
+| **Database & AI** | MongoDB Atlas + Mongoose 9, Google Gemini SDK (`@google/genai`), `pdf-parse`, `zod` |
+| **Hosting & Releases** | Render (Web Service + Backend API) & GitHub Releases (Android APK distribution) |
+
+---
+
+## 6. Project Structure
+
+```text
+Pyqportal/
+├── index.html                             # Mobile viewport, safe-area & PWA metadata
+├── capacitor.config.ts                    # Capacitor Android app config (com.academiapyq.app)
+├── server.ts                              # Express server, Socket.IO, trust proxy & Vite/dist serving
+│
+├── android/                               # Native Android Gradle project (icons, manifest, plugins)
+│
+├── server/
+│   ├── config/db.ts                       # MongoDB Atlas / Mongoose connection
+│   ├── controllers/                       # Auth, admin, leaderboard, resource & user controllers
+│   ├── data/                              # Branch question banks, gauntlet bank & curriculum
+│   ├── middleware/                        # JWT/guest auth, rate limiters & admin key guard
+│   ├── models/                            # User, Resource, QuizRun, PaymentRequest, SocialGraph
+│   ├── routes/                            # Modular Express routers (/api/ai, /api/auth, /api/social, etc.)
+│   └── utils/                             # Gemini client, pure-math verifier, gamification & docs
+│
+└── src/
+    ├── hooks/useVisualViewportOffset.ts   # Virtual keyboard offset hook for mobile chat & arenas
+    ├── data/offlinePracticeBank.ts        # Offline Practice Mode fallback bank (0 PTS)
+    ├── services/
+    │   ├── api.ts                         # Typed API client, XHR upload progress & Bearer auth
+    │   ├── mobileNotifications.ts         # Android taskbar & PWA notification bridge
+    │   ├── nativeBridge.ts                # Capacitor Share Sheet & Browser PDF/download bridge
+    │   └── offlineVault.ts                # Offline PDF storage helper
+    ├── components/
+    │   ├── arena/                         # FullScreenArenaShell, ScenarioGauntletGame, BranchChallengeGame
+    │   ├── ApkUpdateChecker.tsx           # Optional GitHub Releases update modal inside APK
+    │   ├── PaymentCheckoutSheet.tsx       # Full-screen Direct UPI QR + 12-digit UTR checkout
+    │   ├── SettingsView.tsx               # Notifications, font scale, biometric lock, share & APK download
+    │   └── ...                            # Dashboard, ResourceBrowser, AiStudyHelper, SocialCircleView, AdminDashboard
+    ├── App.tsx                            # Main portal shell, lazy-loaded views, footer & navigation
+    └── index.css                          # Tailwind v4 theme tokens & safe-area utilities
+```
+
+---
+
+## 7. API Overview
 
 | Group | Key Endpoints |
 | :--- | :--- |
 | **Health** | `GET /api/health`, `GET /api/status` |
-| **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/google`, `POST /api/auth/guest-pass` |
-| **Resources** | `GET /api/resources`, `POST /api/resources`, `GET /api/resources/:id/view`, `PATCH /api/resources/:id/upvote` |
+| **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/google`, `POST /api/auth/guest-pass`, `POST /api/auth/reset-password` |
+| **Resources** | `GET /api/resources`, `POST /api/resources`, `GET /api/resources/:id/view`, `GET /api/resources/:id/download`, `PATCH /api/resources/:id/upvote` |
 | **AI & Arenas** | `POST /api/ai/ask`, `POST /api/ai/scenario-gauntlet`, `POST /api/ai/branch-quiz`, `POST /api/ai/grade-run`, `/api/arena/*` |
-| **Social & Study** | `/api/social/*`, `/api/circles/*`, `/api/doubts/*`, `/api/mentors/*`, `/api/planner/*`, `/api/quizzes/*`, `/api/daily-quiz/*`, `/api/streak/*` |
+| **Social & Study** | `/api/social/*` (`peers/search`, `friends`, `friends/request`, `messages`), `/api/circles/*`, `/api/doubts/*`, `/api/mentors/*`, `/api/planner/*`, `/api/daily-quiz/*`, `/api/streak/*` |
 | **Payments & Admin** | `/api/payments/*` (`upi-config`, `submit-request`, `my-requests`), `/api/leaderboard`, `/api/admin/*` (`payments`, `resources/:id/access-tier`, `stats`) |
 
 ---
 
-## Local Setup & Running the Project
+## 8. Team Onboarding & Local Setup
 
 ### 1. Prerequisites
 - **Node.js** `v20+`
-- **MongoDB** connection URI (`MONGODB_URI`)
-- **Google Gemini API Key** (`GEMINI_API_KEY`) *(optional — falls back cleanly to local curated banks if omitted)*
+- **MongoDB Atlas** URI (`MONGODB_URI`)
+- **Google Gemini API Key** (`GEMINI_API_KEY`) *(optional — falls back cleanly to local question banks if omitted)*
 
-### 2. Environment Variables
+### 2. Clone & Configure `.env`
 
-Copy `.env.example` to `.env`:
+```bash
+git clone https://github.com/abhinavkanwarcse/Pyqportal.git
+cd Pyqportal
+npm install
+```
+
+Copy `.env.example` to `.env` and fill in your values:
 
 | Variable | Purpose |
 | :--- | :--- |
 | `PORT` | Server port (defaults to `3000`) |
-| `MONGODB_URI` | MongoDB Atlas or local connection string |
-| `JWT_SECRET` | Secret key for `@iiitnr.edu.in` & Student Pass guest JWTs |
+| `MONGODB_URI` | MongoDB Atlas connection string |
+| `JWT_SECRET` | Secret key for signing student & guest JWTs |
 | `GEMINI_API_KEY` | Server-side Google Gemini API key |
 | `GEMINI_MODEL` | Optional model override (defaults to `gemini-3.5-flash-lite`) |
-| `VITE_GOOGLE_CLIENT_ID` | Google OAuth Client ID for `@iiitnr.edu.in` login |
-| `CLIENT_URL` / `CORS_ORIGIN` | Frontend origin URL(s) for CORS |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth Client ID for `@iiitnr.edu.in` web login |
+| `CLIENT_URL` / `CORS_ORIGIN` | Allowed frontend origin(s) |
 | `ADMIN_SECRET_KEY` | Secret key for Admin Dashboard access (`x-admin-key`) |
 | `ADMIN_UPI_ID` / `MERCHANT_NAME` | Direct Campus UPI VPA & display name for QR/UTR payments |
 
-### 3. Install & Run
+### 3. Run Locally
 
 ```bash
-# Install dependencies
-npm install
-
-# (Optional) Seed sample users, resources, planner & study groups
-npm run seed
-
-# Start full-stack development server (Express + Socket.io + Vite HMR)
+# Start full-stack development server (Express + Socket.IO + Vite HMR)
 npm run dev
 
 # Type-check TypeScript
-npx tsc --noEmit
+npm run lint
 
-# Build for production (outputs dist/ client + dist/server.cjs)
+# Build production bundle (dist/ + dist/server.cjs)
 npm run build
 
-# Run production server
+# Start production server
 npm start
 ```
 
-### 4. Optional: Packaging as an Android APK (Capacitor)
-
-```bash
-npm run build
-npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications
-npx cap init AcademiaPYQ com.iiitnr.academiapyq --web-dir=dist
-npx cap add android
-npx cap sync android
-npx cap open android
-```
-
-To ensure **Android Taskbar / Status-Bar Notifications** work on Android 13+, verify `android/app/src/main/AndroidManifest.xml` includes:
-```xml
-<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-```
+Open **`http://localhost:3000`** in your browser.
 
 ---
 
-## Creators & Team
+## 9. Android APK Build Guide (Capacitor)
 
-- **Lead Creator:** Anurag Dewangan & - Abhinav Kanwar
-- **Team Members:**
-  - Sudeeshna
-  - Dimple Stylee
-  - Pavani Yadav
+The `android/` project is already configured with `@capacitor/android`, `@capacitor/app`, `@capacitor/local-notifications`, `@capacitor/share`, and `@capacitor/browser`.
+
+To rebuild `AcademiaPYQ.apk` pointing to the live Render backend:
+
+```powershell
+# 1. Build web assets pointing to Render API
+$env:VITE_API_URL = "https://academiapyq.onrender.com"
+npx vite build
+
+# 2. Sync web bundle & Capacitor plugins into android/
+npx cap sync android
+
+# 3. Build debug APK (requires Android Studio / JDK + Android SDK)
+cd android
+.\gradlew.bat assembleDebug --no-daemon
+```
+
+The generated APK is saved at:
+`android/app/build/outputs/apk/debug/app-debug.apk`
+
+---
+
+## 10. Presentation Demo Walkthrough
+
+Use this flow when presenting AcademiaPYQ to faculty or evaluators:
+
+1. **Landing Page & Theme Toggle:** Show the interactive study-room hero, **Day Mode vs. Night (Exam) Mode**, and the **Download Android APK** CTA.
+2. **Campus Authentication:** Sign in with an `@iiitnr.edu.in` account (or **Student Pass**) and highlight domain validation + JWT security.
+3. **PYQ Vault & Auto-Attributed Upload:** Filter by Branch/Semester, open a PDF, and upload a new note—showing that the uploader's profile name is attached automatically.
+4. **AI Study Tools & Brain Arena:** Generate a 5-Min AI Quiz from a PDF, then launch the full-screen `100dvh` **3-in-1 Brain Gauntlet** to unlock a locked paper and earn leaderboard points.
+5. **Real-Time Study Circles & Leaderboard:** Send a friend request / message in Study Circles (Socket.IO) and show the **Year-wise & Branch-wise Leaderboard**.
+6. **Direct UPI Checkout & Admin Panel:** Submit a 12-digit UTR in the Pro Pass checkout sheet, switch to Admin Mode with `ADMIN_SECRET_KEY`, approve the payment, and toggle resource access tiers.
+7. **Native Android APK:** Show the installed app with custom icon, taskbar notification, and native Share Sheet.
+
+---
+
+## 11. Creators & Team
+
+- **Anurag Dewangan** — `anuragdewangan06@gmail.com`
+- **Sudeeshna**
+- **Abhinav Kanwar** — `abhinavkamal889@gmail.com`
+- **Pavani Yadav**
+- **Dimple Stylee**

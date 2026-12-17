@@ -136,6 +136,10 @@ export async function createResource(
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open('POST', url);
+      const token = getStoredAuthToken();
+      if (token) {
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      }
 
       xhr.upload.onprogress = (event) => {
         if (event.lengthComputable) {
@@ -166,9 +170,17 @@ export async function createResource(
     });
   }
 
+  const token = getStoredAuthToken();
+  const fetchHeaders: Record<string, string> = isFormData
+    ? {}
+    : { 'Content-Type': 'application/json' };
+  if (token) {
+    fetchHeaders.Authorization = `Bearer ${token}`;
+  }
+
   const response = await fetch(url, {
     method: 'POST',
-    headers: isFormData ? {} : { 'Content-Type': 'application/json' },
+    headers: fetchHeaders,
     body: isFormData ? payload : JSON.stringify(payload),
   });
 

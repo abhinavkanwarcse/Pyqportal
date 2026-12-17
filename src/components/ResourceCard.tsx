@@ -326,7 +326,7 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
 
           <div className="flex items-center space-x-2 text-[11px] text-slate-500 dark:text-[#94A3B8]">
             <span className="truncate">
-              Uploaded by <span className="font-medium text-slate-700 dark:text-[#CBD5E1]">{uploader ? uploader.name : 'Verified Student'}</span>
+              Uploaded by <span className="font-medium text-slate-700 dark:text-[#CBD5E1]">{uploader?.name || resource.uploaderName || 'Student Contributor'}</span>
             </span>
             {resource.createdAt && (
               <>
@@ -571,7 +571,7 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
               )}
             </div>
             <span className="font-medium text-slate-700 dark:text-[#CBD5E1] truncate">
-              {uploader ? uploader.name : 'Verified Student'}
+              {uploader?.name || resource.uploaderName || 'Student Contributor'}
             </span>
           </div>
 

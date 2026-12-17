@@ -829,9 +829,24 @@ export async function uploadResource(req: Request, res: Response): Promise<void>
 
     // 3. Execution via Live MongoDB if connected
     if (isDBConnected()) {
-      // Validate ObjectId for uploadedBy if provided
-      let validUploadedBy = uploadedBy;
-      if (uploadedBy && !mongoose.Types.ObjectId.isValid(uploadedBy)) {
+      // Resolve authenticated user from Bearer JWT if present
+      let jwtUser: { id?: string; email?: string; name?: string } | null = null;
+      const authHeader = req.headers.authorization;
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        try {
+          const token = authHeader.slice(7).trim();
+          jwtUser = jwt.verify(
+            token,
+            process.env.JWT_SECRET || 'academiapyq-jwt-secret-2026'
+          ) as { id?: string; email?: string; name?: string };
+        } catch {
+          jwtUser = null;
+        }
+      }
+
+      // Validate ObjectId for uploadedBy if provided (or from JWT)
+      let validUploadedBy = uploadedBy || (jwtUser?.id && mongoose.Types.ObjectId.isValid(jwtUser.id) ? jwtUser.id : undefined);
+      if (validUploadedBy && !mongoose.Types.ObjectId.isValid(validUploadedBy)) {
         res.status(400).json({
           success: false,
           message: 'Invalid uploadedBy ID format. Must be a 24-character hex ObjectId.',
@@ -840,20 +855,40 @@ export async function uploadResource(req: Request, res: Response): Promise<void>
       }
 
       // If valid ObjectId provided, verify User exists in database
+      let resolvedUserName = '';
       if (validUploadedBy) {
-        const userExists = await User.findById(validUploadedBy);
+        const userExists = await User.findById(validUploadedBy).select('name');
         if (!userExists) {
           validUploadedBy = undefined;
+        } else {
+          resolvedUserName = userExists.name || '';
         }
       }
 
-      // If no valid uploadedBy, fallback to first user in database
-      if (!validUploadedBy) {
-        const firstUser = await User.findOne();
-        if (firstUser) {
-          validUploadedBy = firstUser._id;
+      // If no valid uploadedBy yet, try matching by contributorEmail or JWT email
+      const lookupEmail = contributorEmail || jwtUser?.email;
+      if (!validUploadedBy && lookupEmail) {
+        const byEmail = await User.findOne({ email: String(lookupEmail).trim().toLowerCase() }).select('name');
+        if (byEmail) {
+          validUploadedBy = byEmail._id;
+          resolvedUserName = byEmail.name || '';
         }
       }
+
+      // If still no valid uploadedBy, fallback to first user in database only if no contributorName/jwtUser was given
+      if (!validUploadedBy && !contributorName && !jwtUser?.name) {
+        const firstUser = await User.findOne().select('name');
+        if (firstUser) {
+          validUploadedBy = firstUser._id;
+          resolvedUserName = firstUser.name || '';
+        }
+      }
+
+      const finalUploaderName =
+        resolvedUserName ||
+        (contributorName && String(contributorName).trim()) ||
+        (jwtUser?.name && String(jwtUser.name).trim()) ||
+        '';
 
       // Create Mongoose document
       const newResource = await Resource.create({
@@ -866,6 +901,7 @@ export async function uploadResource(req: Request, res: Response): Promise<void>
         year: parsedYear,
         fileUrl: targetFileUrl,
         uploadedBy: validUploadedBy,
+        uploaderName: finalUploaderName,
         upvotes: 0,
       });
 
