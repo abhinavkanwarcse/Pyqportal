@@ -8,29 +8,39 @@ export function isCapacitorApk(): boolean {
 }
 
 /**
- * Opens a PDF, external page, or Google Drive link using Capacitor Browser (Chrome Custom Tabs)
- * inside the Android APK. Uses Google Docs Viewer for PDF/Office files so Android renders them inline.
+ * Opens a PDF, external page, or Google Drive link inside the Android APK.
+ * Uses native Android DownloadManager + Intent.ACTION_VIEW for documents (like WhatsApp),
+ * and Capacitor Browser for external links like Google Drive.
  */
 export async function openExternalUrl(url: string, rawFileUrl?: string): Promise<void> {
   if (!url || url === '#') return;
   if (isCapacitorApk()) {
     const checkTarget = (rawFileUrl || url).toLowerCase();
-    const isDocument =
-      checkTarget.includes('.pdf') ||
-      checkTarget.includes('.docx') ||
-      checkTarget.includes('.doc') ||
-      checkTarget.includes('.pptx') ||
-      checkTarget.includes('.ppt');
-    const targetUrl =
-      isDocument && !checkTarget.includes('drive.google.com')
-        ? `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`
-        : url;
+    const isExternalWebLink =
+      checkTarget.includes('drive.google.com') ||
+      checkTarget.includes('youtube.com') ||
+      checkTarget.includes('youtu.be');
+
+    const nativeBridge = (window as any).AcademiaNative;
+    if (!isExternalWebLink && nativeBridge && typeof nativeBridge.openFile === 'function') {
+      const mime = checkTarget.includes('.docx')
+        ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        : checkTarget.includes('.doc')
+        ? 'application/msword'
+        : checkTarget.includes('.png')
+        ? 'image/png'
+        : checkTarget.includes('.jpg') || checkTarget.includes('.jpeg')
+        ? 'image/jpeg'
+        : 'application/pdf';
+      nativeBridge.openFile(url, mime);
+      return;
+    }
 
     try {
-      await Browser.open({ url: targetUrl });
+      await Browser.open({ url });
       return;
     } catch {
-      window.location.href = targetUrl;
+      window.location.href = url;
       return;
     }
   }
