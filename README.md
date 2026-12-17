@@ -72,11 +72,12 @@ flowchart LR
 
 ## 4. Security, Anti-Cheat & Engineering Highlights
 
-- **6-Digit Email OTP & Strict Login:** New `@iiitnr.edu.in` students must verify a hashed **6-digit OTP** (`EmailOtp`, 10-minute TTL, max 5 attempts) sent to their real college inbox before registering. Existing users sign in with `bcryptjs`-hashed passwords and **JWT Bearer tokens** (`loginStudent` rejects unregistered emails with `404`).
+- **6-Digit Email OTP & Strict Login:** New `@iiitnr.edu.in` students must verify a hashed **6-digit OTP** (`EmailOtp`, 10-minute TTL, max 5 attempts) sent to their real college inbox via `nodemailer` before registering. Existing users sign in with `bcryptjs`-hashed passwords and **JWT Bearer tokens** (`loginStudent` rejects unregistered emails with `404`).
+- **Role-Based Access Control (RBAC):** Admin moderation, resource tier locking (`Free` / `Game Unlock` / `Pro`), and UPI payment approvals are guarded by `requireAdmin` (`ADMIN_SECRET_KEY` via `x-admin-key` or Admin JWT).
 - **Single-Use Server Grading (`QuizRun`):** AI quiz answers and explanations stay strictly on the server inside a TTL-indexed MongoDB `QuizRun` document (`15`-minute expiry). `POST /api/ai/grade-run` atomically marks `used: true` so points cannot be farmed.
 - **Pure-Math Verification:** Gemini-generated number series are verified server-side using deterministic TypeScript evaluators (`polynomial`, `alternating`, `prime_jump`) without `eval()` or `new Function()`.
 - **Shared AI Question Pool (`CachedQuestionBatch`):** Verified Gemini question batches are cached in MongoDB (`24h` TTL) so high-concurrency exam-night traffic stays fast even under external API rate limits.
-- **Rate Limiting & Privacy:** `app.set('trust proxy', 1)` with `express-rate-limit`, `ADMIN_SECRET_KEY` middleware for admin routes, and masked student emails (`abhinav***@iiitnr.edu.in`) on public leaderboards.
+- **Rate Limiting, Validation & Privacy:** `app.set('trust proxy', 1)` with split `express-rate-limit` rules (`8 req/min` on AI generation, `20 req/min` on auth/grading), `zod` + `multer` validation, unique sparse index on `utrNumber` for payment fraud prevention, and masked student emails (`abhinav***@iiitnr.edu.in`) on public leaderboards.
 
 ---
 
@@ -123,7 +124,7 @@ Pyqportal/
     │   ├── arena/                         # FullScreenArenaShell, ScenarioGauntletGame, BranchChallengeGame
     │   ├── ApkUpdateChecker.tsx           # Optional GitHub Releases update modal inside APK
     │   ├── PaymentCheckoutSheet.tsx       # Full-screen Direct UPI QR + 12-digit UTR checkout
-    │   ├── SettingsView.tsx               # Notifications, font scale, biometric lock, share & APK download
+    │   ├── SettingsView.tsx               # Notifications, font scale, share & APK download
     │   └── ...                            # Dashboard, ResourceBrowser, AiStudyHelper, SocialCircleView, AdminDashboard
     ├── App.tsx                            # Main portal shell, lazy-loaded views, footer & navigation
     └── index.css                          # Tailwind v4 theme tokens & safe-area utilities
@@ -223,7 +224,7 @@ The generated APK is saved at:
 Use this flow when presenting AcademiaPYQ to faculty or evaluators:
 
 1. **Landing Page & Theme Toggle:** Show the interactive study-room hero, **Day Mode vs. Night (Exam) Mode**, and the **Download Android APK** CTA.
-2. **Campus Authentication:** Sign in with an `@iiitnr.edu.in` account (or **Student Pass**) and highlight domain validation + JWT security.
+2. **Campus Authentication (Email OTP):** Create an `@iiitnr.edu.in` account with **6-digit Email OTP** verification, then sign in with password + JWT (unregistered emails are blocked from direct login).
 3. **PYQ Vault & Auto-Attributed Upload:** Filter by Branch/Semester, open a PDF, and upload a new note—showing that the uploader's profile name is attached automatically.
 4. **AI Study Tools & Brain Arena:** Generate a 5-Min AI Quiz from a PDF, then launch the full-screen `100dvh` **3-in-1 Brain Gauntlet** to unlock a locked paper and earn leaderboard points.
 5. **Real-Time Study Circles & Leaderboard:** Send a friend request / message in Study Circles (Socket.IO) and show the **Year-wise & Branch-wise Leaderboard**.
