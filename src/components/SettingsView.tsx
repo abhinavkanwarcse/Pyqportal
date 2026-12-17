@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { isCapacitorApk } from '../services/nativeBridge.js';
 import {
   Settings,
   Bell,
@@ -117,7 +118,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       return { label: 'Web App', isApk: false };
     }
     const ua = navigator.userAgent || '';
-    const isApk = Boolean((window as any).Capacitor) || /;\s*wv\)/i.test(ua);
+    const isApk = isCapacitorApk() || /;\s*wv\)/i.test(ua);
     const isAndroid = /Android/i.test(ua);
     const isIos = /iPhone|iPad|iPod/i.test(ua);
     if (isApk) return { label: 'Android APK (Capacitor)', isApk: true };

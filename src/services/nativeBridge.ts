@@ -1,10 +1,12 @@
+import { Capacitor } from '@capacitor/core';
 import { Browser } from '@capacitor/browser';
 import { Share } from '@capacitor/share';
 
 export const LIVE_APP_URL = 'https://academiapyq.onrender.com';
 
 export function isCapacitorApk(): boolean {
-  return typeof window !== 'undefined' && Boolean((window as any).Capacitor);
+  if (typeof window === 'undefined') return false;
+  return Capacitor.isNativePlatform() || Boolean((window as any).AcademiaNative);
 }
 
 /**

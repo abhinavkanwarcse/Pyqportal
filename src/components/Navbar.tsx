@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { isCapacitorApk } from '../services/nativeBridge.js';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   Menu,
@@ -107,7 +108,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   useEffect(() => {
-    if ((window as any).Capacitor) {
+    if (isCapacitorApk()) {
       void requestMobileNotificationPermission();
     }
     loadStreakAndNotifs();

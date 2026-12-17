@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { isCapacitorApk } from '../services/nativeBridge.js';
 import { createPortal } from 'react-dom';
 import { QRCodeCanvas } from 'qrcode.react';
 import {
@@ -73,7 +74,7 @@ export const PaymentCheckoutSheet: React.FC<PaymentCheckoutSheetProps> = ({
       return { isApk: false, isAndroid: false, isIos: false };
     }
     const ua = navigator.userAgent || '';
-    const isApk = Boolean((window as any).Capacitor) || /;\s*wv\)/i.test(ua);
+    const isApk = isCapacitorApk() || /;\s*wv\)/i.test(ua);
     const isAndroid = /Android/i.test(ua);
     const isIos = /iPhone|iPad|iPod/i.test(ua);
     return { isApk, isAndroid, isIos };

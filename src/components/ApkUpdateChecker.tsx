@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Download, Sparkles, X } from 'lucide-react';
 import { dispatchMobileNotification } from '../services/mobileNotifications.js';
+import { isCapacitorApk } from '../services/nativeBridge.js';
 
 export const APP_VERSION = '1.0.1';
 const RELEASE_API_URL =
@@ -38,8 +39,7 @@ export const ApkUpdateChecker: React.FC = () => {
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    const isApk =
-      typeof window !== 'undefined' && Boolean((window as any).Capacitor);
+    const isApk = isCapacitorApk();
     if (!isApk) return;
 
     try {
