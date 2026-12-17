@@ -9,7 +9,6 @@ import {
   Crown,
   Save,
   CheckCircle2,
-  Fingerprint,
   Sun,
   Moon,
   LogOut,
@@ -18,11 +17,6 @@ import {
 } from 'lucide-react';
 import { AcademicBranch, StudentProfileData, UserAccessStatus } from '../types.js';
 import { getStudentProfile, updateStudentProfile } from '../services/api.js';
-import {
-  disableBiometricPasskey,
-  enableBiometricPasskey,
-  isBiometricEnabled,
-} from '../services/webauthn.js';
 
 interface ProfileViewProps {
   accessStatus: UserAccessStatus;
@@ -55,9 +49,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     streakDays: number;
     badges: string[];
   }>({ points: 0, streakDays: 0, badges: [] });
-
-  const [bioEnabled, setBioEnabled] = useState(() => isBiometricEnabled());
-  const [bioMsg, setBioMsg] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -103,18 +94,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     } finally {
       setSaving(false);
     }
-  };
-
-  const handleToggleBiometric = async () => {
-    if (bioEnabled) {
-      disableBiometricPasskey();
-      setBioEnabled(false);
-      setBioMsg('Fingerprint / Face Unlock disabled.');
-      return;
-    }
-    const res = await enableBiometricPasskey(name);
-    setBioEnabled(res.ok);
-    setBioMsg(res.message);
   };
 
   const initials = name
@@ -355,29 +334,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 {portalTheme === 'dark' ? 'Night Mode' : 'Day Mode'}
               </span>
             </button>
-
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#090D16] border border-slate-200 dark:border-[#334155] space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 text-xs font-bold">
-                  <Fingerprint className="w-4 h-4 text-indigo-600 dark:text-cyan-400" />
-                  <span>Biometric Unlock</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={handleToggleBiometric}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
-                    bioEnabled
-                      ? 'bg-[#84CC16] text-slate-950'
-                      : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  {bioEnabled ? 'ON' : 'Enable'}
-                </button>
-              </div>
-              {bioMsg && (
-                <p className="text-[11px] text-slate-500 dark:text-cyan-300">{bioMsg}</p>
-              )}
-            </div>
 
             <button
               type="button"

@@ -505,7 +505,6 @@ export default function App() {
         onLogout={handleLogout}
         onOpenAdminLogin={handleOpenAdminLogin}
         onReplayIntro={() => setShowLoginGate(true)}
-        onBiometricUnlock={() => setShowLoginGate(true)}
         branch={branch}
         setBranch={setBranch}
         category={category}

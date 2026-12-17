@@ -12,7 +12,6 @@ import {
   Trash2,
   CheckCircle2,
   Send,
-  Fingerprint,
   Wifi,
   Type,
   Vibrate,
@@ -28,12 +27,6 @@ import {
 } from '../services/mobileNotifications.js';
 import { shareAcademiaApp } from '../services/nativeBridge.js';
 import { getOfflineResourceIds } from '../services/offlineVault.js';
-import {
-  disableBiometricPasskey,
-  enableBiometricPasskey,
-  isBiometricEnabled,
-  isPlatformBiometricSupported,
-} from '../services/webauthn.js';
 
 interface SettingsViewProps {
   themeMode: 'day' | 'exam';
@@ -115,11 +108,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [offlineCount, setOfflineCount] = useState<number>(0);
   const [cacheCleared, setCacheCleared] = useState(false);
 
-  // Biometric App Lock
-  const [biometricSupported, setBiometricSupported] = useState(false);
-  const [biometricOn, setBiometricOn] = useState<boolean>(() => isBiometricEnabled());
-  const [biometricMsg, setBiometricMsg] = useState<string | null>(null);
-
   // Share / Sign Out confirmation
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
@@ -143,10 +131,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       .then((ids) => setOfflineCount(ids.size))
       .catch(() => setOfflineCount(0));
   }, [cacheCleared]);
-
-  useEffect(() => {
-    void isPlatformBiometricSupported().then(setBiometricSupported).catch(() => setBiometricSupported(false));
-  }, []);
 
   const triggerHaptic = () => {
     if (!hapticsEnabled) return;
@@ -196,24 +180,6 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     if (typeof document !== 'undefined') {
       document.documentElement.style.fontSize =
         scale === 'sm' ? '14px' : scale === 'lg' ? '17px' : '16px';
-    }
-  };
-
-  const handleToggleBiometric = async () => {
-    triggerHaptic();
-    setBiometricMsg(null);
-    if (biometricOn) {
-      disableBiometricPasskey();
-      setBiometricOn(false);
-      setBiometricMsg('Biometric lock turned off.');
-      return;
-    }
-    const res = await enableBiometricPasskey(currentUser?.name || 'IIIT-NR Student');
-    if (res.ok) {
-      setBiometricOn(true);
-      setBiometricMsg('Fingerprint / Face Unlock enabled!');
-    } else {
-      setBiometricMsg(res.message || 'Biometric setup cancelled or unavailable.');
     }
   };
 
@@ -433,31 +399,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
       </section>
 
-      {/* 3. Security & Biometric App Lock */}
+      {/* 3. Account & Role Quick Links */}
       <section className="rounded-2xl bg-white/95 dark:bg-slate-950/85 border border-slate-200 dark:border-white/10 p-4 sm:p-5 space-y-3 shadow-xs">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-500/15 text-purple-600 dark:text-[#D946EF] flex items-center justify-center shrink-0">
-              <Fingerprint className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-sm font-extrabold text-slate-900 dark:text-[#F8FAFC]">
-                Biometric App Lock
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
-                {biometricSupported
-                  ? 'Protect your app with Fingerprint / Face Unlock'
-                  : 'Device passkey biometrics unavailable in this browser'}
-              </p>
-            </div>
-          </div>
-          {renderSwitch(biometricOn, () => void handleToggleBiometric(), 'Toggle Biometric Lock')}
-        </div>
-        {biometricMsg && (
-          <p className="text-xs font-semibold text-purple-600 dark:text-[#D946EF]">{biometricMsg}</p>
-        )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-100 dark:border-white/10">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <button
             type="button"
             onClick={onOpenProfile}

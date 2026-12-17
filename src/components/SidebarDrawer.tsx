@@ -22,7 +22,6 @@ import {
   Trophy,
   RotateCcw,
   CalendarCheck,
-  Fingerprint,
   User,
   Users,
   Settings,
@@ -31,13 +30,6 @@ import {
 import { NavSection } from './Navbar.js';
 import { ServerStatus } from '../types.js';
 import { shareAcademiaApp } from '../services/nativeBridge.js';
-import {
-  disableBiometricPasskey,
-  enableBiometricPasskey,
-  isBiometricEnabled,
-  isPlatformBiometricSupported,
-  unlockWithBiometricPasskey,
-} from '../services/webauthn.js';
 
 interface SidebarDrawerProps {
   isOpen: boolean;
@@ -48,7 +40,6 @@ interface SidebarDrawerProps {
   onLogout: () => void;
   onOpenAdminLogin: () => void;
   onReplayIntro?: () => void;
-  onBiometricUnlock?: () => void;
   branch: string;
   setBranch: (branch: string) => void;
   category: string;
@@ -66,7 +57,6 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
   onLogout,
   onOpenAdminLogin,
   onReplayIntro,
-  onBiometricUnlock,
   branch,
   setBranch,
   category,
@@ -74,34 +64,6 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
   status,
   totalResourcesCount = 0,
 }) => {
-  const [bioSupported, setBioSupported] = useState(false);
-  const [bioEnabled, setBioEnabled] = useState(() => isBiometricEnabled());
-  const [bioMessage, setBioMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    isPlatformBiometricSupported().then(setBioSupported);
-  }, []);
-
-  const handleToggleBiometric = async () => {
-    if (bioEnabled) {
-      disableBiometricPasskey();
-      setBioEnabled(false);
-      setBioMessage('Fingerprint / Face Unlock disabled.');
-      return;
-    }
-    const res = await enableBiometricPasskey();
-    setBioEnabled(res.ok);
-    setBioMessage(res.message);
-  };
-
-  const handleBiometricUnlockNow = async () => {
-    const res = await unlockWithBiometricPasskey();
-    setBioMessage(res.message);
-    if (res.ok) {
-      onClose();
-      onBiometricUnlock?.();
-    }
-  };
   if (!isOpen) return null;
 
   const handleNav = (section: NavSection) => {
@@ -502,50 +464,6 @@ export const SidebarDrawer: React.FC<SidebarDrawerProps> = ({
                   </span>
                 </button>
               )}
-
-              {/* Biometric / Passkey Unlock Toggle */}
-              <div className="rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-[#090D16] p-3 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Fingerprint className="w-4 h-4 text-indigo-600 dark:text-[#22D3EE] shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-800 dark:text-[#F8FAFC] truncate">
-                        Fingerprint / Face Unlock
-                      </p>
-                      <p className="text-[10px] text-slate-500 dark:text-[#94A3B8]">
-                        {bioSupported ? 'WebAuthn Passkey Ready' : 'Device Passkey Optional'}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleToggleBiometric}
-                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition cursor-pointer shrink-0 ${
-                      bioEnabled
-                        ? 'bg-[#84CC16] text-[#0F172A]'
-                        : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    {bioEnabled ? 'ON' : 'Enable'}
-                  </button>
-                </div>
-
-                {bioEnabled && (
-                  <button
-                    type="button"
-                    onClick={handleBiometricUnlockNow}
-                    className="w-full py-1.5 px-3 rounded-lg bg-indigo-600 dark:bg-cyan-500 text-white dark:text-slate-950 text-[11px] font-bold hover:opacity-95 transition cursor-pointer"
-                  >
-                    Verify Passkey &amp; Open Vault Gate
-                  </button>
-                )}
-
-                {bioMessage && (
-                  <p className="text-[10px] text-slate-600 dark:text-cyan-300 leading-snug">
-                    {bioMessage}
-                  </p>
-                )}
-              </div>
 
               {/* API Documentation */}
               <button

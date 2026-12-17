@@ -66,13 +66,13 @@ flowchart LR
 | **Study Circles & Mentorship Q&A** | Real-time Socket.IO 1-on-1 DMs and study group chats (supporting PYQ cards, AI Quiz cards, and local file attachments up to `25 MB`), plus senior mentor bookings & doubt threads. |
 | **Year & Branch Leaderboard** | Separate **Year-wise (`1st Year`–`4th Year`)** and **Branch-wise** campus rankings with masked student emails for privacy. |
 | **Android APK & Mobile Settings** | Native Android launcher icon & splash screen, **Android Taskbar Notifications** (`@capacitor/local-notifications`), **Native Share Sheet** (`@capacitor/share`), external PDF viewer/downloader (`@capacitor/browser`), hardware back-button guard (`@capacitor/app`), and an **In-App Update Checker** (`ApkUpdateChecker`). |
-| **Day & Night (Exam) Themes** | Dual-mode UI with frosted-glass cards, responsive mobile bottom navigation (`320px` to desktop), and font-size scaling in Settings. |
+| **Day & Night (Exam) Themes** | Defaults to **Day Mode**, with optional **Night (Exam) Mode** toggle, frosted-glass cards, responsive mobile bottom navigation (`320px` to desktop), and font-size scaling in Settings. |
 
 ---
 
 ## 4. Security, Anti-Cheat & Engineering Highlights
 
-- **JWT-Authenticated Identity:** `@iiitnr.edu.in` login (Email/Password & Google OAuth) and Student Pass sessions are signed with `JWT_SECRET`. Resource uploads and social actions resolve identity server-side from the Bearer token.
+- **6-Digit Email OTP & Strict Login:** New `@iiitnr.edu.in` students must verify a hashed **6-digit OTP** (`EmailOtp`, 10-minute TTL, max 5 attempts) sent to their real college inbox before registering. Existing users sign in with `bcryptjs`-hashed passwords and **JWT Bearer tokens** (`loginStudent` rejects unregistered emails with `404`).
 - **Single-Use Server Grading (`QuizRun`):** AI quiz answers and explanations stay strictly on the server inside a TTL-indexed MongoDB `QuizRun` document (`15`-minute expiry). `POST /api/ai/grade-run` atomically marks `used: true` so points cannot be farmed.
 - **Pure-Math Verification:** Gemini-generated number series are verified server-side using deterministic TypeScript evaluators (`polynomial`, `alternating`, `prime_jump`) without `eval()` or `new Function()`.
 - **Shared AI Question Pool (`CachedQuestionBatch`):** Verified Gemini question batches are cached in MongoDB (`24h` TTL) so high-concurrency exam-night traffic stays fast even under external API rate limits.
@@ -136,7 +136,7 @@ Pyqportal/
 | Group | Key Endpoints |
 | :--- | :--- |
 | **Health** | `GET /api/health`, `GET /api/status` |
-| **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/google`, `POST /api/auth/guest-pass`, `POST /api/auth/reset-password` |
+| **Auth** | `POST /api/auth/send-otp`, `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/reset-password`, `POST /api/auth/guest-pass` |
 | **Resources** | `GET /api/resources`, `POST /api/resources`, `GET /api/resources/:id/view`, `GET /api/resources/:id/download`, `PATCH /api/resources/:id/upvote` |
 | **AI & Arenas** | `POST /api/ai/ask`, `POST /api/ai/scenario-gauntlet`, `POST /api/ai/branch-quiz`, `POST /api/ai/grade-run`, `/api/arena/*` |
 | **Social & Study** | `/api/social/*` (`peers/search`, `friends`, `friends/request`, `messages`), `/api/circles/*`, `/api/doubts/*`, `/api/mentors/*`, `/api/planner/*`, `/api/daily-quiz/*`, `/api/streak/*` |
@@ -172,6 +172,7 @@ Copy `.env.example` to `.env` and fill in your values:
 | `CLIENT_URL` / `CORS_ORIGIN` | Allowed frontend origin(s) |
 | `ADMIN_SECRET_KEY` | Secret key for Admin Dashboard access (`x-admin-key`) |
 | `ADMIN_UPI_ID` / `MERCHANT_NAME` | Direct Campus UPI VPA & display name for QR/UTR payments |
+| `SMTP_USER` / `SMTP_PASS` | Gmail address & 16-char App Password for sending 6-digit Email OTPs |
 
 ### 3. Run Locally
 
