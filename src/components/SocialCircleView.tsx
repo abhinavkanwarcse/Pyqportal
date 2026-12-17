@@ -31,7 +31,9 @@ import {
   Crown,
   Trash2,
   Edit3,
+  Phone,
 } from 'lucide-react';
+import { VoiceCallModal, ActiveVoiceCallState } from './VoiceCallModal.js';
 import { useVisualViewportOffset } from '../hooks/useVisualViewportOffset.js';
 import {
   BranchPendingRequestItem,
@@ -194,6 +196,7 @@ export const SocialCircleView: React.FC<SocialCircleViewProps> = ({
   const [showAdminUnlockBar, setShowAdminUnlockBar] = useState(false);
   const [adminInput, setAdminInput] = useState('');
 
+  const [activeVoiceCall, setActiveVoiceCall] = useState<ActiveVoiceCallState | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   const effectiveAdminKey =
@@ -375,6 +378,36 @@ export const SocialCircleView: React.FC<SocialCircleViewProps> = ({
       'typing:update',
       ({ senderName, isTyping }: { roomName: string; senderName: string; isTyping: boolean }) => {
         setTypingLabel(isTyping ? `${senderName} is typing...` : null);
+      }
+    );
+
+    socket.on(
+      'call:incoming',
+      (payload: {
+        callId: string;
+        fromUserKey: string;
+        callerName: string;
+        callerEmail?: string;
+      }) => {
+        setActiveVoiceCall((prev) =>
+          prev
+            ? prev
+            : {
+                mode: 'incoming',
+                callId: payload.callId,
+                peerKey: payload.fromUserKey,
+                peerName: payload.callerName,
+                peerEmail: payload.callerEmail,
+              }
+        );
+        if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
+          void dispatchMobileNotification({
+            id: `call-${payload.callId}`,
+            title: 'Incoming Voice Call',
+            body: `${payload.callerName} is calling you on AcademiaPYQ`,
+            dedupe: true,
+          });
+        }
       }
     );
 
@@ -903,6 +936,27 @@ export const SocialCircleView: React.FC<SocialCircleViewProps> = ({
                       </p>
                     </div>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveVoiceCall({
+                        mode: 'outgoing',
+                        peerKey: selectedFriend.userKey,
+                        peerName: selectedFriend.name,
+                        peerEmail: selectedFriend.email,
+                      })
+                    }
+                    title={dmOnline ? `Voice call ${selectedFriend.name}` : 'Friend is offline'}
+                    className={`min-h-[40px] min-w-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
+                      dmOnline
+                        ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-xs'
+                        : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    <Phone className="w-4 h-4" />
+                    <span className="hidden sm:inline">Call</span>
+                  </button>
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -2035,6 +2089,23 @@ export const SocialCircleView: React.FC<SocialCircleViewProps> = ({
             )}
           </div>
         </div>
+      )}
+      {activeVoiceCall && (
+        <VoiceCallModal
+          callState={activeVoiceCall}
+          socket={socketRef.current}
+          myName={myName}
+          myEmail={myEmail}
+          onClose={(logSummary) => {
+            setActiveVoiceCall(null);
+            if (logSummary?.logText) {
+              void sendDirectMessage(logSummary.peerKey, {
+                senderName: myName,
+                text: logSummary.logText,
+              }).then(() => void loadSelectedDm());
+            }
+          }}
+        />
       )}
     </div>
   );

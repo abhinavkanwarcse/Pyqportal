@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { Server as SocketIOServer } from 'socket.io';
+import { Server as SocketIOServer, Socket } from 'socket.io';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
@@ -1162,5 +1162,160 @@ router.delete('/groups/:groupId', async (req: Request, res: Response): Promise<v
     });
   }
 });
+
+// Active 1-on-1 WebRTC voice calls (callId -> { callerKey, calleeKey })
+const activeVoiceCalls = new Map<string, { callerKey: string; calleeKey: string }>();
+
+function emitToUserSockets(
+  io: SocketIOServer,
+  onlineUsers: Map<string, Set<string>>,
+  targetUserKey: string,
+  event: string,
+  payload: Record<string, any>
+): boolean {
+  const sockets = onlineUsers.get(targetUserKey);
+  if (!sockets || sockets.size === 0) return false;
+  for (const sid of sockets) {
+    io.to(sid).emit(event, payload);
+  }
+  return true;
+}
+
+function isUserInCall(userKey: string): boolean {
+  for (const call of activeVoiceCalls.values()) {
+    if (call.callerKey === userKey || call.calleeKey === userKey) return true;
+  }
+  return false;
+}
+
+export function registerVoiceCallHandlers(
+  io: SocketIOServer,
+  socket: Socket,
+  userKey: string,
+  onlineUsers: Map<string, Set<string>>
+): void {
+  socket.on(
+    'call:initiate',
+    (payload: { toUserKey?: string; callerName?: string; callerEmail?: string }) => {
+      const toUserKey = String(payload?.toUserKey || '').trim();
+      if (!userKey || !toUserKey || toUserKey === userKey) {
+        socket.emit('call:unavailable', { reason: 'Invalid call recipient.' });
+        return;
+      }
+
+      if (isUserInCall(userKey)) {
+        socket.emit('call:unavailable', { reason: 'You are already on another call.' });
+        return;
+      }
+
+      if (isUserInCall(toUserKey)) {
+        socket.emit('call:unavailable', { reason: 'Friend is busy on another call.' });
+        return;
+      }
+
+      const targetSockets = onlineUsers.get(toUserKey);
+      if (!targetSockets || targetSockets.size === 0) {
+        socket.emit('call:unavailable', { reason: 'Friend is offline or not in the app.' });
+        return;
+      }
+
+      const callId = `call-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      activeVoiceCalls.set(callId, { callerKey: userKey, calleeKey: toUserKey });
+
+      emitToUserSockets(io, onlineUsers, toUserKey, 'call:incoming', {
+        callId,
+        fromUserKey: userKey,
+        callerName: String(payload?.callerName || 'Classmate'),
+        callerEmail: String(payload?.callerEmail || ''),
+      });
+      socket.emit('call:ringing', { callId, toUserKey });
+    }
+  );
+
+  socket.on('call:accept', (payload: { callId?: string; toUserKey?: string }) => {
+    const callId = String(payload?.callId || '');
+    const toUserKey = String(payload?.toUserKey || '').trim();
+    if (!callId || !toUserKey) return;
+    emitToUserSockets(io, onlineUsers, toUserKey, 'call:accepted', {
+      callId,
+      fromUserKey: userKey,
+    });
+  });
+
+  socket.on('call:reject', (payload: { callId?: string; toUserKey?: string; reason?: string }) => {
+    const callId = String(payload?.callId || '');
+    const toUserKey = String(payload?.toUserKey || '').trim();
+    if (callId) activeVoiceCalls.delete(callId);
+    if (toUserKey) {
+      emitToUserSockets(io, onlineUsers, toUserKey, 'call:rejected', {
+        callId,
+        fromUserKey: userKey,
+        reason: payload?.reason || 'Declined',
+      });
+    }
+  });
+
+  socket.on('call:offer', (payload: { callId?: string; toUserKey?: string; sdp?: any }) => {
+    const toUserKey = String(payload?.toUserKey || '').trim();
+    if (!toUserKey || !payload?.sdp) return;
+    emitToUserSockets(io, onlineUsers, toUserKey, 'call:offer', {
+      callId: payload.callId,
+      fromUserKey: userKey,
+      sdp: payload.sdp,
+    });
+  });
+
+  socket.on('call:answer', (payload: { callId?: string; toUserKey?: string; sdp?: any }) => {
+    const toUserKey = String(payload?.toUserKey || '').trim();
+    if (!toUserKey || !payload?.sdp) return;
+    emitToUserSockets(io, onlineUsers, toUserKey, 'call:answer', {
+      callId: payload.callId,
+      fromUserKey: userKey,
+      sdp: payload.sdp,
+    });
+  });
+
+  socket.on('call:ice-candidate', (payload: { callId?: string; toUserKey?: string; candidate?: any }) => {
+    const toUserKey = String(payload?.toUserKey || '').trim();
+    if (!toUserKey || !payload?.candidate) return;
+    emitToUserSockets(io, onlineUsers, toUserKey, 'call:ice-candidate', {
+      callId: payload.callId,
+      fromUserKey: userKey,
+      candidate: payload.candidate,
+    });
+  });
+
+  socket.on('call:end', (payload: { callId?: string; toUserKey?: string; durationSeconds?: number }) => {
+    const callId = String(payload?.callId || '');
+    const toUserKey = String(payload?.toUserKey || '').trim();
+    if (callId) activeVoiceCalls.delete(callId);
+    if (toUserKey) {
+      emitToUserSockets(io, onlineUsers, toUserKey, 'call:ended', {
+        callId,
+        fromUserKey: userKey,
+        durationSeconds: Number(payload?.durationSeconds || 0),
+      });
+    }
+  });
+
+  socket.on('disconnect', () => {
+    if (!userKey) return;
+    // Wait a tick for server.ts disconnect handler to update onlineUsers
+    setTimeout(() => {
+      if (isUserOnline(userKey)) return;
+      for (const [cid, call] of activeVoiceCalls.entries()) {
+        if (call.callerKey === userKey || call.calleeKey === userKey) {
+          const peerKey = call.callerKey === userKey ? call.calleeKey : call.callerKey;
+          activeVoiceCalls.delete(cid);
+          emitToUserSockets(io, onlineUsers, peerKey, 'call:ended', {
+            callId: cid,
+            fromUserKey: userKey,
+            reason: 'disconnected',
+          });
+        }
+      }
+    }, 50);
+  });
+}
 
 export default router;

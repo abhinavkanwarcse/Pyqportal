@@ -19,7 +19,7 @@ import streakRoutes from "./server/routes/streakRoutes.js";
 import paymentRoutes from "./server/routes/payments.js";
 import dailyQuizRoutes from "./server/routes/dailyQuizRoutes.js";
 import socialCircleRoutes from "./server/routes/socialCircleRoutes.js";
-import socialChatRoutes, { attachSocialSocket } from "./server/routes/socialChatRoutes.js";
+import socialChatRoutes, { attachSocialSocket, registerVoiceCallHandlers } from "./server/routes/socialChatRoutes.js";
 import mentorRoutes from "./server/routes/mentorRoutes.js";
 import brainArenaRoutes from "./server/routes/brainArenaRoutes.js";
 
@@ -202,6 +202,8 @@ async function startServer(): Promise<void> {
       onlineUsers.get(userKey)!.add(socket.id);
       io.emit("presence:update", { userKey, online: true });
     }
+
+    registerVoiceCallHandlers(io, socket, userKey, onlineUsers);
 
     socket.on("room:join", (roomName: string) => {
       if (roomName) socket.join(roomName);
