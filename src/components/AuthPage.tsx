@@ -714,7 +714,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBack, onAuthSuccess }) => 
                         className="text-[12px] font-medium text-[#18181B] truncate max-w-[190px]"
                         style={{ fontFamily: '"JetBrains Mono", monospace' }}
                       >
-                        {email.trim() || 'abhinav@iiitnr.edu.in'}
+                        {email.trim() || 'student@iiitnr.edu.in'}
                       </span>
                     </div>
 
@@ -1001,7 +1001,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBack, onAuthSuccess }) => 
                             setFullName(e.target.value);
                             if (authError) setAuthError(null);
                           }}
-                          placeholder="Abhinav Kanwar"
+                          placeholder="Enter your full name"
                           className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#FAFAFA] border border-[#E4E4E7] text-[#18181B] text-[13px] placeholder:text-[#52525B]/60 focus:outline-none focus:border-[#84CC16] focus:ring-2 focus:ring-[#84CC16]/30 transition"
                         />
                       </div>
@@ -1040,7 +1040,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onBack, onAuthSuccess }) => 
                       }
                       if (authError) setAuthError(null);
                     }}
-                    placeholder="abhinav@iiitnr.edu.in"
+                    placeholder="student@iiitnr.edu.in"
                     className="w-full pl-10 pr-10 py-2 rounded-xl bg-[#FAFAFA] border border-[#E4E4E7] text-[#18181B] text-[13px] placeholder:text-[#52525B]/60 focus:outline-none focus:border-[#84CC16] focus:ring-2 focus:ring-[#84CC16]/30 transition"
                   />
                   <AnimatePresence>
