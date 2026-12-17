@@ -8,19 +8,39 @@ export function isCapacitorApk(): boolean {
 }
 
 /**
- * Opens a PDF, download link, or external page using Android Chrome Custom Tabs /
- * system browser inside Capacitor APK so PDFs render and download properly.
+ * Opens a PDF, external page, or Google Drive link using Capacitor Browser (Chrome Custom Tabs)
+ * inside the Android APK.
  */
 export async function openExternalUrl(url: string): Promise<void> {
   if (!url || url === '#') return;
   if (isCapacitorApk()) {
-    const opened = window.open(url, '_system');
-    if (opened) return;
     try {
       await Browser.open({ url });
       return;
     } catch {
       window.location.href = url;
+      return;
+    }
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+/**
+ * Triggers a native file download inside the Android APK (via WebView DownloadListener ->
+ * Android DownloadManager, with Capacitor Browser fallback).
+ */
+export async function downloadExternalUrl(url: string): Promise<void> {
+  if (!url || url === '#') return;
+  if (isCapacitorApk()) {
+    try {
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      iframe.src = url;
+      document.body.appendChild(iframe);
+      window.setTimeout(() => iframe.remove(), 8000);
+      return;
+    } catch {
+      await openExternalUrl(url);
       return;
     }
   }

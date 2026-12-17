@@ -32,7 +32,7 @@ import {
   isResourceBookmarked,
   toggleResourceBookmark,
 } from '../services/api.js';
-import { isCapacitorApk, openExternalUrl } from '../services/nativeBridge.js';
+import { isCapacitorApk, openExternalUrl, downloadExternalUrl } from '../services/nativeBridge.js';
 
 interface ResourceCardProps {
   resource: ResourceDoc;
@@ -117,7 +117,7 @@ export const ResourceCard: React.FC<ResourceCardProps> = ({
     }
     if (isCapacitorApk()) {
       e.preventDefault();
-      await openExternalUrl(downloadUrl);
+      await downloadExternalUrl(downloadUrl);
     }
   };
 
