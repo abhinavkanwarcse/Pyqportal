@@ -66,14 +66,14 @@ flowchart LR
 | **Pro Vault & Direct UPI Checkout** | Zero-fee **Full-Screen Direct UPI QR + 12-Digit UTR** payment flow (`PaymentCheckoutSheet`) with installed UPI app intent launcher and Admin approval workflow. |
 | **Study Circles, Voice Calls & Mentorship** | Real-time Socket.IO 1-on-1 DMs, **Peer-to-Peer WebRTC Voice Calling** (mute, live timer, taskbar ring alerts & automatic call logs), study group chats (with PYQ cards, AI Quiz cards, and local file attachments up to `25 MB`), plus senior mentor bookings & doubt threads. |
 | **Year & Branch Leaderboard** | Separate **Year-wise (`1st Year`–`4th Year`)** and **Branch-wise** campus rankings with masked student emails for privacy. |
-| **Android APK & Mobile Settings** | Native Android launcher icon & splash screen, **WhatsApp-style Native PDF Opener & Downloader** (`DownloadManager` + `Intent.ACTION_VIEW`), **Android Taskbar Notifications** (`@capacitor/local-notifications`), **Native Share Sheet** (`@capacitor/share`), hardware back-button guard (`@capacitor/app`), and an **In-App Update Checker** (`ApkUpdateChecker`). |
+| **Android APK & Mobile Settings** | Native Android launcher icon & splash screen, **WhatsApp-style Native PDF Opener & Downloader** (`DownloadManager` + `Intent.ACTION_VIEW`), **Android Taskbar Notifications** (`@capacitor/local-notifications`), **Native Share Sheet** (`Intent.ACTION_SEND` sharing both Web & APK links), hardware back-button guard (`@capacitor/app`), `Capacitor.isNativePlatform()` web/APK detection, and an **In-App Update Checker** (`ApkUpdateChecker`). |
 | **Day & Night (Exam) Themes** | Defaults to **Day Mode**, with optional **Night (Exam) Mode** toggle, frosted-glass cards, responsive mobile bottom navigation (`320px` to desktop), and font-size scaling in Settings. |
 
 ---
 
 ## 4. Security, Anti-Cheat & Engineering Highlights
 
-- **6-Digit Email OTP & Strict Login:** New `@iiitnr.edu.in` students must verify a hashed **6-digit OTP** (`EmailOtp`, 10-minute TTL, max 5 attempts) sent to their real college inbox via `nodemailer` before registering. Existing users sign in with `bcryptjs`-hashed passwords and **JWT Bearer tokens** (`loginStudent` rejects unregistered emails with `404`).
+- **6-Digit Email OTP & Strict Login:** New `@iiitnr.edu.in` students must verify a hashed **6-digit OTP** (`EmailOtp`, 10-minute TTL, max 5 attempts) sent to their real college inbox via **Brevo / Resend HTTPS API** on Render (with `nodemailer` SMTP fallback for local development) before registering. Existing users sign in with `bcryptjs`-hashed passwords and **JWT Bearer tokens** (`loginStudent` rejects unregistered emails with `404`).
 - **Role-Based Access Control (RBAC):** Admin moderation, resource tier locking (`Free` / `Game Unlock` / `Pro`), and UPI payment approvals are guarded by `requireAdmin` (`ADMIN_SECRET_KEY` via `x-admin-key` or Admin JWT).
 - **Single-Use Server Grading (`QuizRun`):** AI quiz answers and explanations stay strictly on the server inside a TTL-indexed MongoDB `QuizRun` document (`15`-minute expiry). `POST /api/ai/grade-run` atomically marks `used: true` so points cannot be farmed.
 - **Pure-Math Verification:** Gemini-generated number series are verified server-side using deterministic TypeScript evaluators (`polynomial`, `alternating`, `prime_jump`) without `eval()` or `new Function()`.
@@ -175,7 +175,8 @@ Copy `.env.example` to `.env` and fill in your values:
 | `CLIENT_URL` / `CORS_ORIGIN` | Allowed frontend origin(s) |
 | `ADMIN_SECRET_KEY` | Secret key for Admin Dashboard access (`x-admin-key`) |
 | `ADMIN_UPI_ID` / `MERCHANT_NAME` | Direct Campus UPI VPA & display name for QR/UTR payments |
-| `SMTP_USER` / `SMTP_PASS` | Gmail address & 16-char App Password for sending 6-digit Email OTPs |
+| `BREVO_API_KEY` / `RESEND_API_KEY` | HTTPS email API key for sending 6-digit OTPs on Render (recommended on cloud hosts where SMTP ports are blocked) |
+| `SMTP_USER` / `SMTP_PASS` | Sender Gmail address (used by Brevo/SMTP) & 16-char App Password for local SMTP OTP delivery |
 
 ### 3. Run Locally
 
@@ -199,25 +200,24 @@ Open **`http://localhost:3000`** in your browser.
 
 ## 9. Android APK Build Guide (Capacitor)
 
-The `android/` project is already configured with `@capacitor/android`, `@capacitor/app`, `@capacitor/local-notifications`, `@capacitor/share`, and `@capacitor/browser`.
+The `android/` project is already configured with `@capacitor/android`, `@capacitor/app`, `@capacitor/local-notifications`, `@capacitor/share`, and `@capacitor/browser`, plus a custom `AcademiaNative` bridge in `MainActivity.java` for native PDF viewing and Android `Intent.ACTION_SEND` sharing. `src/services/api.ts` automatically routes Capacitor APK API & Socket.IO requests to `https://academiapyq.onrender.com` via `Capacitor.isNativePlatform()`.
 
-To rebuild `AcademiaPYQ.apk` pointing to the live Render backend:
+To rebuild `AcademiaPYQ.apk`:
 
 ```powershell
-# 1. Build web assets pointing to Render API
-$env:VITE_API_URL = "https://academiapyq.onrender.com"
-npx vite build
+# 1. Build web assets & server bundle
+npm run build
 
 # 2. Sync web bundle & Capacitor plugins into android/
 npx cap sync android
 
-# 3. Build debug APK (requires Android Studio / JDK + Android SDK)
+# 3. Build debug APK (requires Android Studio JDK + Android SDK)
 cd android
-.\gradlew.bat assembleDebug --no-daemon
+.\gradlew.bat assembleDebug
 ```
 
 The generated APK is saved at:
-`android/app/build/outputs/apk/debug/app-debug.apk`
+`android/app/build/outputs/apk/debug/AcademiaPYQ.apk` (and `app-debug.apk`)
 
 ---
 
