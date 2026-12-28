@@ -890,6 +890,18 @@ export async function uploadResource(req: Request, res: Response): Promise<void>
         (jwtUser?.name && String(jwtUser.name).trim()) ||
         '';
 
+      // Persist file binary in MongoDB (<= 12MB) so Render redeploys never lose uploaded PDFs
+      let fileDataBuffer: Buffer | undefined;
+      let fileMimeType: string | undefined;
+      if (req.file && req.file.size <= 12 * 1024 * 1024) {
+        try {
+          fileDataBuffer = fs.readFileSync(req.file.path);
+          fileMimeType = req.file.mimetype;
+        } catch {
+          // ignore read error; file remains on disk
+        }
+      }
+
       // Create Mongoose document
       const newResource = await Resource.create({
         title: title.trim(),
@@ -900,6 +912,7 @@ export async function uploadResource(req: Request, res: Response): Promise<void>
         courseType: validatedCourseType,
         year: parsedYear,
         fileUrl: targetFileUrl,
+        ...(fileDataBuffer ? { fileData: fileDataBuffer, fileMimeType } : {}),
         uploadedBy: validUploadedBy,
         uploaderName: finalUploaderName,
         upvotes: 0,
@@ -1220,7 +1233,10 @@ async function streamOrRedirectResource(
     let resource: any = null;
 
     if (isDBConnected() && mongoose.Types.ObjectId.isValid(id)) {
-      resource = await Resource.findById(id).populate('uploadedBy', 'name email department role semester').lean();
+      resource = await Resource.findById(id)
+        .select('+fileData +fileMimeType')
+        .populate('uploadedBy', 'name email department role semester')
+        .lean();
     }
 
     if (!resource) {
@@ -1246,17 +1262,31 @@ async function streamOrRedirectResource(
     ) {
       const filename = path.basename(rawUrl);
       const localFilePath = path.join(uploadsDir, filename);
+      const ext = path.extname(filename).toLowerCase();
 
-      if (fs.existsSync(localFilePath)) {
+      // Verify a .pdf file on disk is actually a valid PDF (not previously overwritten with HTML fallback)
+      const isValidDiskFile = (() => {
+        if (!fs.existsSync(localFilePath)) return false;
+        if (ext !== '.pdf') return true;
+        try {
+          const fd = fs.openSync(localFilePath, 'r');
+          const header = Buffer.alloc(4);
+          fs.readSync(fd, header, 0, 4, 0);
+          fs.closeSync(fd);
+          return header.toString('ascii') === '%PDF';
+        } catch {
+          return false;
+        }
+      })();
+
+      if (isValidDiskFile) {
         if (action === 'download') {
-          const ext = path.extname(filename) || '';
           const cleanTitle = (resource.title || 'academic_document').replace(/[^a-zA-Z0-9.-]/g, '_');
-          const finalDownloadName = cleanTitle.toLowerCase().endsWith(ext.toLowerCase())
+          const finalDownloadName = cleanTitle.toLowerCase().endsWith(ext)
             ? cleanTitle
             : `${cleanTitle}${ext}`;
           res.download(localFilePath, finalDownloadName);
         } else {
-          const ext = path.extname(filename).toLowerCase();
           if (ext === '.pdf') {
             res.setHeader('Content-Type', 'application/pdf');
             res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(filename)}"`);
@@ -1270,7 +1300,31 @@ async function streamOrRedirectResource(
         return;
       }
 
-      // If physical file is missing from disk, generate academic document HTML on the fly and save it
+      // Restore binary from MongoDB if saved on upload (survives Render ephemeral disk wipes)
+      if (resource.fileData) {
+        const rawBuf = Buffer.isBuffer(resource.fileData)
+          ? resource.fileData
+          : Buffer.from(resource.fileData.buffer || resource.fileData);
+        try {
+          fs.writeFileSync(localFilePath, rawBuf);
+        } catch {
+          // ignore disk cache error
+        }
+        const mime =
+          resource.fileMimeType ||
+          (ext === '.pdf' ? 'application/pdf' : 'application/octet-stream');
+        const cleanTitle = (resource.title || 'academic_document').replace(/[^a-zA-Z0-9.-]/g, '_');
+        const finalName = cleanTitle.toLowerCase().endsWith(ext) ? cleanTitle : `${cleanTitle}${ext}`;
+        res.setHeader('Content-Type', mime);
+        res.setHeader(
+          'Content-Disposition',
+          `${action === 'download' ? 'attachment' : 'inline'}; filename="${encodeURIComponent(finalName)}"`
+        );
+        res.send(rawBuf);
+        return;
+      }
+
+      // Older upload whose file was wiped from ephemeral disk: serve HTML summary with text/html (never as application/pdf!)
       const uploaderName =
         typeof resource.uploadedBy === 'object' && resource.uploadedBy !== null
           ? (resource.uploadedBy as any).name
@@ -1284,14 +1338,15 @@ async function streamOrRedirectResource(
         courseType: resource.courseType,
         uploadedByName: uploaderName,
       });
-      fs.writeFileSync(localFilePath, generatedHtml, 'utf-8');
 
+      const safeTitle = (resource.title || 'academic_document').replace(/[^a-zA-Z0-9.-]/g, '_');
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
       if (action === 'download') {
-        const safeTitle = resource.title.replace(/[^a-zA-Z0-9.-]/g, '_');
-        res.download(localFilePath, `${safeTitle}.html`);
+        res.setHeader('Content-Disposition', `attachment; filename="${encodeURIComponent(safeTitle)}.html"`);
       } else {
-        res.sendFile(localFilePath);
+        res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(safeTitle)}.html"`);
       }
+      res.send(generatedHtml);
       return;
     }
 

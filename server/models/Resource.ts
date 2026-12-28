@@ -37,6 +37,8 @@ export interface IResource extends Document {
   courseType?: string;
   year?: number;
   fileUrl: string;
+  fileData?: Buffer;
+  fileMimeType?: string;
   uploadedBy: Types.ObjectId | IUser;
   uploaderName?: string;
   upvotes: number;
@@ -107,6 +109,15 @@ const ResourceSchema = new Schema<IResource>(
       type: String,
       required: [true, "File URL or storage link is required"],
       trim: true,
+    },
+    fileData: {
+      type: Buffer,
+      select: false,
+    },
+    fileMimeType: {
+      type: String,
+      trim: true,
+      select: false,
     },
     uploadedBy: {
       type: mongoose.Schema.Types.ObjectId,
